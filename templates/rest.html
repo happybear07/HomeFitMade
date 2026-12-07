@@ -7,6 +7,7 @@
 {% set r = 104 %}{% set circ = 653.5 %}
 <header class="run-head">
   <form method="post" action="{{ url_for('workout.stop') }}" onsubmit="return confirm('운동을 그만할까요? 지금까지 한 세트는 기록돼요.')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <button class="icon-btn" type="submit" aria-label="그만하기">{{ icon('close', 22) }}</button>
   </form>
   <span class="count num">{{ state['i'] + 1 }} / {{ total }}</span>

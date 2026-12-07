@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "macros.html" import back, thumb %}
+{% block title %}운동 도감 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}</header>
+<section class="page-title"><h1>운동 도감</h1><p>기존 운동 데이터와 등록한 시범 영상 · {{ items|length }}개</p></section>
+<form method="get" class="card" style="margin:12px 20px;padding:14px;display:grid;gap:10px">
+  <label>부위 <select name="part">{% for p in parts %}<option {{ 'selected' if p==part }}>{{ p }}</option>{% endfor %}</select></label>
+  <label>운동 검색 <input name="q" value="{{ q }}" placeholder="운동 이름 또는 영어 이름" maxlength="80"></label>
+  <button type="submit" class="cta">검색</button>
+</form>
+<section class="section">
+  {% for ex in items %}
+  <details class="card" style="padding:14px;margin-bottom:10px">
+    <summary style="cursor:pointer"><strong>{{ ex.name }}</strong> · {{ ex.part }} · {{ ex.level }}</summary>
+    <div style="display:grid;gap:8px;margin-top:10px">
+      <span class="chip chip-white">관절 부담 {{ ex.joint_load }}</span>
+      {% set video=video_url(ex.id) %}
+      {% if video %}<video controls preload="none" playsinline style="width:100%" src="{{ video }}"></video>{% if video_sample(ex.id) %}<p class="small">도식 시연용 영상 · 실제 운동 자세 검증을 거치지 않았어요.</p>{% endif %}{% else %}<p class="small">시범 영상은 관리자에서 등록할 수 있어요.</p>{% endif %}
+      <p>{{ ex.description }}</p><p class="small">{{ ex.cautions }}</p>
+      {% if account and profile %}<div class="hf-preferences">
+      {% for value,label in [('favorite','즐겨찾기'),('avoid','추천 제외'),('clear','설정 해제')] %}
+      <form method="post" action="{{ url_for('routine.preference') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="exercise_id" value="{{ ex.id }}"><input type="hidden" name="value" value="{{ value }}"><input type="hidden" name="part" value="{{ part }}"><input type="hidden" name="q" value="{{ q }}"><button class="hf-mini" type="submit">{{ '✓ ' if (value=='favorite' and ex.id in profile.get('favorites',[])) or (value=='avoid' and ex.id in profile.get('avoided',[])) else '' }}{{ label }}</button></form>
+      {% endfor %}</div>{% endif %}
+    </div>
+  </details>
+  {% else %}<p>조건에 맞는 운동이 없어요.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+"""Deterministic, non-punitive rewards. No payments or random loot."""
+from datetime import date, timedelta
+from collections import defaultdict
+
+ITEMS = {
+    'mint_band': {'name':'민트 헤드밴드','price':30,'slot':'head','color':'#4DFFCF','level':1,'icon':'🎽'},
+    'sun_band': {'name':'햇살 헤드밴드','price':60,'slot':'head','color':'#F6C65B','level':2,'icon':'☀️'},
+    'blue_shorts': {'name':'블루 운동복','price':45,'slot':'body','color':'#77A7E7','level':1,'icon':'🩳'},
+    'mint_shorts': {'name':'민트 운동복','price':80,'slot':'body','color':'#43C8A2','level':2,'icon':'👕'},
+    'star_medal': {'name':'별빛 메달','price':100,'slot':'medal','color':'#F6C65B','level':3,'icon':'🏅'},
+    'rose_medal': {'name':'로즈 메달','price':160,'slot':'medal','color':'#ECA6AB','level':4,'icon':'🏅'},
+    'forest_room': {'name':'숲속 운동실','price':120,'slot':'room','color':'#D3EEE0','level':3,'icon':'🌿'},
+    'sunset_room': {'name':'노을 운동실','price':180,'slot':'room','color':'#F8DDC8','level':5,'icon':'🌅'},
+}
+
+def _date(record):
+    try: return date.fromisoformat(record['date'])
+    except (KeyError, TypeError, ValueError): return None
+
+def quest_state(records, today, parts_by_id):
+    """Reward once per period. Derive from completed days, not page loads or clicks."""
+    days=defaultdict(lambda: {'minutes':0.0,'parts':set()})
+    for r in records:
+        d=_date(r)
+        if not d or d>today or not r.get('completed'): continue
+        # Completion can include skipped exercises. Count only performed sets.
+        items=[i for i in r.get('items',[]) if i.get('sets_done',0)>0]
+        if not items: continue
+        days[d]['minutes']+=max(0,float(r.get('minutes',0)))
+        days[d]['parts'].update(parts_by_id[i['id']] for i in items if i.get('id') in parts_by_id)
+    weeks=defaultdict(set)
+    for d in days: weeks[d-timedelta(days=d.weekday())].add(d)
+    def daily(d):
+        data=days.get(d,{'minutes':0,'parts':set()})
+        return [dict(id='start',name='오늘 루틴 마무리하기',progress=int(d in days),target=1,coins=10),
+                dict(id='move',name='3분 루틴 기록하기',progress=min(3,int(data['minutes'])),target=3,coins=10),
+                dict(id='balance',name='두 부위 움직이기',progress=min(2,len(data['parts'])),target=2,coins=15)]
+    def weekly(d):
+        return [dict(id='habit',name='이번 주 3일 운동하기',progress=min(3,len(weeks.get(d,set()))),target=3,coins=30)]
+    def finished(q): return q['progress']>=q['target']
+    earned=sum(q['coins'] for d in days for q in daily(d) if finished(q))
+    earned+=sum(q['coins'] for d in weeks for q in weekly(d) if finished(q))
+    monday=today-timedelta(days=today.weekday())
+    return {'earned':earned,'daily':[dict(q,done=finished(q)) for q in daily(today)],
+            'weekly':[dict(q,done=finished(q)) for q in weekly(monday)],'xp':len(days)*50}
+
+def growth(level):
+    """Visible fictional strength increases each level up to level 20."""
+    level=max(1,int(level)); stage=min(level,20); n=stage-1
+    title='새싹 핏이' if level<3 else '운동 초심자' if level<6 else '탄탄한 핏이' if level<10 else '강철 핏이' if level<20 else '마스터 핏이'
+    return dict(level=level,stage=stage,title=title,shoulder=31+n*1.15,arm=10+n*.43,
+                chest=24+n*.83,leg=12+n*.31,muscles=min(1,n/12),abs_lines=min(3,n//4))

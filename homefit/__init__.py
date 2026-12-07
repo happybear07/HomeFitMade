@@ -45,6 +45,9 @@ def create_app(overrides: dict | None = None) -> Flask:
         video_dir=video_dir,
     )
 
+    from .routes import account, game
+    account.register(app)
+    game.register(app)
     views.register(app)
 
     from .routes import admin, home, records, routine, setup, workout

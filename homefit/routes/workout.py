@@ -4,6 +4,7 @@
 기록은 마지막 세트를 끝낸 POST(또는 그만하기)에서 한 번만 저장한다.
 """
 from datetime import date, datetime
+import uuid
 
 from flask import Blueprint, redirect, render_template, request, session, url_for
 
@@ -12,7 +13,8 @@ from ..logic.adjust import next_multiplier
 from ..logic.calorie import kcal_for_items
 from ..logic.recommend import performed_minutes
 from ..logic.streak import streak_days
-from .routine import PART_OPTIONS, current_routine
+from .routine import PART_OPTIONS, current_routine, read_options
+from ..logic.motivation import motivation
 
 bp = Blueprint("workout", __name__)
 
@@ -32,7 +34,13 @@ def _save(state: dict, completed: bool) -> None:
     ]
     for it in items:
         it.pop("sets")
+    rid = state.get('workout_id')
+    if rid and ctx.records().get(rid):
+        session.pop('workout', None)
+        session['last_record_id'] = rid
+        return
     record = ctx.records().append({
+        **({'id':rid} if rid else {}),
         "date": date.today().isoformat(),
         "started_at": state["started_at"],
         "completed": completed,
@@ -43,8 +51,11 @@ def _save(state: dict, completed: bool) -> None:
         "minutes": performed_minutes(items),
         "calories": round(kcal_for_items(items, ctx.exercises().by_id, user["weight_kg"])),
         "feedback": None,
+        "personalized": state.get("personalized", False),
     })
-    new_mult, reason = next_multiplier(ctx.records().all(), user.get("rep_multiplier", 1.0))
+    # 짧은/제외 루틴은 일반 루틴의 난이도 증가 근거에서 제외한다.
+    eligible = [r for r in ctx.records().all() if not r.get("personalized")]
+    new_mult, reason = next_multiplier(eligible, user.get("rep_multiplier", 1.0)) if not state.get("personalized") else (user.get("rep_multiplier", 1.0), None)
     if reason:
         ctx.users().save({**user, "rep_multiplier": new_mult, "adjust_reason": reason})
     session.pop("workout", None)
@@ -71,11 +82,16 @@ def start():
     if user is None:
         return redirect(url_for("setup.edit"))
     part = request.form.get("part", "전신")
-    routine = current_routine(user, part if part in PART_OPTIONS else "전신")
+    part = part if part in PART_OPTIONS else "전신"
+    opt = read_options(request.form)
+    routine = current_routine(user, part, **opt)
+    if not routine.items:
+        return redirect(url_for("routine.show", part=part, **opt))
     session["workout"] = {
         "items": [it.to_session() for it in routine.items],
+        "workout_id": uuid.uuid4().hex,
         "i": 0, "set": 1, "done": [0] * len(routine.items), "skipped": [],
-        "part": routine.part, "multiplier": routine.multiplier,
+        "part": routine.part, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided")),
         "started_at": datetime.now().isoformat(timespec="seconds"),
         "rest_sec": 0,
     }
@@ -89,7 +105,7 @@ def show():
         return redirect(url_for("routine.show"))
     item = state["items"][state["i"]]
     ex = ctx.exercises().by_id[item["id"]]
-    return render_template("workout.html", state=state, item=item, ex=ex, video=ctx.video_url(ex.id))
+    return render_template("workout.html", state=state, item=item, ex=ex, video=ctx.video_url(ex.id), sample_video=ctx.video_is_sample(ex.id))
 
 
 @bp.post("/workout/set-done")
@@ -152,7 +168,8 @@ def complete():
         part = by_id[it["id"]].part if it["id"] in by_id else "기타"
         parts[part] = parts.get(part, 0) + 1
     return render_template("complete.html", record=record, parts=parts, count=len(done_items),
-                           streak=streak_days(ctx.records().all(), date.today()), feedback=FEEDBACK)
+                           streak=streak_days(ctx.records().all(), date.today()), feedback=FEEDBACK,
+                           coach=motivation(ctx.records().all(), date.today(), (ctx.users().get() or {}).get("weekly_goal", 3)))
 
 
 @bp.post("/complete/feedback")

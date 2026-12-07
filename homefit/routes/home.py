@@ -4,7 +4,9 @@ from datetime import date
 from flask import Blueprint, redirect, render_template, request, url_for
 
 from .. import context as ctx
-from ..logic.recommend import build_routine, estimate_minutes
+from ..logic.recommend import estimate_minutes
+from .routine import current_routine
+from ..logic.motivation import motivation
 from ..logic.streak import STAGES, gap_days, gap_stage, streak_days, week_marks
 
 bp = Blueprint("home", __name__)
@@ -27,11 +29,11 @@ def index():
         stage = request.args["stage"]
         gap = {"g0": gap, "g1": max(gap, 3), "g2": max(gap, 7), "g3": max(gap, 14)}[stage]
 
-    routine = build_routine(user["level"], ctx.user_bmi(user), ctx.exercises().all,
-                            multiplier=user.get("rep_multiplier", 1.0))
+    routine = current_routine(user, "전신")
     return render_template(
         "home.html", stage=stage, mood=MOOD[stage], gap=gap, streak=streak,
         has_records=bool(records), done_today=any(d == today and m == "done" for d, m in week_marks(records, today)),
         week=week_marks(records, today), today=today, user=user,
+        coach=motivation(records, today, user.get('weekly_goal', 3)),
         routine=routine, minutes=estimate_minutes(routine.items), by_id=ctx.exercises().by_id,
     )

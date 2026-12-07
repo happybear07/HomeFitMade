@@ -15,11 +15,25 @@
 
 <nav class="seg" aria-label="운동 부위" style="margin: 16px 20px 0">
   {% for p in parts %}
-  <a href="{{ url_for('routine.show', part=p) }}" class="{{ 'is-on' if p == part }}" {% if p == part %}aria-current="true"{% endif %}>{{ p }}</a>
+  <a href="{{ url_for('routine.show', part=p, minutes=opt.minutes, effort=opt.effort, excluded=opt.excluded, mode=opt.mode) }}" class="{{ 'is-on' if p == part }}" {% if p == part %}aria-current="true"{% endif %}>{{ p }}</a>
   {% endfor %}
 </nav>
 
+<form class="card" method="get" action="{{ url_for('routine.show') }}" style="margin:12px 20px;padding:16px;display:grid;gap:12px">
+  <input type="hidden" name="part" value="{{ part }}">
+  <strong>오늘의 맞춤 조건</strong>
+  <label>운동 가능 시간 <select name="minutes" style="font:inherit;padding:6px">{% for n in times %}<option value="{{ n }}" {{ 'selected' if n == opt.minutes }}>{{ n ~ '분' if n else '제한 없음' }}</option>{% endfor %}</select></label>
+  <label>컨디션 <select name="effort" style="font:inherit;padding:6px">{% for e in efforts %}<option {{ 'selected' if e == opt.effort }}>{{ e }}</option>{% endfor %}</select></label>
+  <label>추천 방식 <select name="mode" style="font:inherit;padding:6px">{% for m in modes %}<option {{ 'selected' if m == opt.mode }}>{{ m }}</option>{% endfor %}</select></label>
+  <p class="small">다양하게: 최근 14일간 적게 한 운동을 같은 부위에서 우선해요. 운동 도감에서 선호도 설정 가능.</p>
+  <fieldset><legend>오늘 제외할 부위</legend>
+    {% for r in regions %}<label style="display:block;padding:5px"><input type="checkbox" name="excluded" value="{{ r }}" {{ 'checked' if r in opt.excluded }}> {{ r }}</label>{% endfor %}
+  </fieldset>
+  <p class="small">통증이 있다면 무리하지 마세요. 제외 설정은 의학적 안전을 보장하지 않아요.</p>
+  <button class="cta" type="submit">조건 적용</button>
+</form>
 <div class="stack" style="margin: 12px 20px 0">
+  {% for reason in reasons %}<p class="note note-mint">{{ reason }}</p>{% endfor %}
   {% if adjust_reason %}
   <p class="note note-mint">{{ icon('down' if '줄' in adjust_reason else 'up', 16, 2.4) }}{{ adjust_reason }}</p>
   {% endif %}
@@ -48,7 +62,12 @@
 
 <div style="height: 16px"></div>
 <form class="bottom-sheet" method="post" action="{{ url_for('workout.start') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="part" value="{{ part }}">
+  <input type="hidden" name="minutes" value="{{ opt.minutes }}">
+  <input type="hidden" name="effort" value="{{ opt.effort }}">
+  <input type="hidden" name="mode" value="{{ opt.mode }}">
+  {% for r in opt.excluded %}<input type="hidden" name="excluded" value="{{ r }}">{% endfor %}
   <button class="cta" type="submit" {{ 'disabled' if not routine['items'] }}>시작하기</button>
   <p class="disclaimer">{{ DISCLAIMER }}</p>
 </form>

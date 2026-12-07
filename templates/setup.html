@@ -4,7 +4,7 @@
 {% block body %}
 <header class="topbar">
   {% if first_time %}<span></span>{% else %}{{ back(url_for('home.index')) }}{% endif %}
-  <a class="top-link" href="{{ url_for('admin.videos') }}">관리자</a>
+  {% if not account or account.admin %}<a class="top-link" href="{{ url_for('admin.videos') }}">관리자</a>{% else %}<a class="top-link" href="{{ url_for('account.settings') }}">계정</a>{% endif %}
 </header>
 <section class="page-title">
   <h1>내 정보</h1>
@@ -12,6 +12,7 @@
 </section>
 
 <form method="post" novalidate style="display: contents">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div class="form">
     <div style="display: flex; flex-direction: column; gap: 8px">
       <div class="field-grid">
@@ -47,6 +48,16 @@
       {% if errors.level %}<span class="field-error">{{ errors.level }}</span>{% endif %}
     </fieldset>
 
+    <fieldset>
+      <legend>주간 운동 목표</legend>
+      <label class="field"><span class="field-label">일주일에 운동할 날</span>
+        <select name="weekly_goal" style="font:inherit;width:100%;padding:10px">
+          {% for n in range(1,8) %}<option value="{{ n }}" {{ "selected" if n == form.weekly_goal }}>{{ n }}일</option>{% endfor %}
+        </select>
+      </label>
+      <span class="hint">휴식일도 고려해 실천 가능한 목표를 정해요.</span>
+    </fieldset>
+    <p class="small">{% if account %}신체정보는 이 계정에만 저장돼요. <a href="{{ url_for('account.settings') }}">계정 및 개인정보 관리</a>{% endif %}</p>
     <section class="card bmi-card" aria-label="BMI">
       {% if bmi %}
       {% set seg = ['저체중', '정상', '비만 전단계(과체중)', '1단계 비만', '2단계 이상 비만'] %}

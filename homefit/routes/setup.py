@@ -7,6 +7,7 @@ from .. import config
 from .. import context as ctx
 from ..logic.body import bmi, bmi_category
 from ..models import LEVELS
+from ..logic.motivation import goal_value
 
 bp = Blueprint("setup", __name__)
 
@@ -33,10 +34,12 @@ def edit():
     form = {"height": "", "weight": "", "level": "초급"}
     if user:
         form = {"height": f"{user['height_cm']:g}", "weight": f"{user['weight_kg']:g}", "level": user["level"]}
+    form['weekly_goal'] = user.get('weekly_goal', 3) if user else 3
     errors = {}
 
     if request.method == "POST":
         form = {k: request.form.get(k, "").strip() for k in ("height", "weight", "level")}
+        form["weekly_goal"] = goal_value(request.form.get("weekly_goal"), user.get("weekly_goal", 3) if user else 3)
         height, errors["height"] = _number(form["height"], *config.HEIGHT_RANGE, "키", "cm")
         weight, errors["weight"] = _number(form["weight"], *config.WEIGHT_RANGE, "몸무게", "kg")
         if form["level"] not in LEVELS:
@@ -46,6 +49,9 @@ def edit():
             same_level = user is not None and user["level"] == form["level"]
             ctx.users().save({
                 "height_cm": height, "weight_kg": weight, "level": form["level"],
+                "weekly_goal": form["weekly_goal"],
+                "favorites": (user or {}).get("favorites", []),
+                "avoided": (user or {}).get("avoided", []),
                 # 난이도를 바꾸면 자동 조정 배율은 처음(1.0)부터 다시 시작
                 "rep_multiplier": user.get("rep_multiplier", 1.0) if same_level else 1.0,
                 "adjust_reason": user.get("adjust_reason") if same_level else None,

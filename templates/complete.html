@@ -16,6 +16,15 @@
   <p class="small">칼로리는 운동 강도(MET)와 몸무게로 계산한 추정치예요.</p>
 </section>
 
+<section class="card" style="margin:12px 20px;padding:16px;display:grid;gap:8px">
+  <strong>핏이 성장 · Lv. {{ coach.level }} · {{ coach.xp }} XP</strong>
+  <p>이번 주 목표 {{ coach.weekly }} / {{ coach.goal }}일</p>
+  <progress value="{{ coach.percent }}" max="100" aria-label="주간 목표 달성률" style="width:100%;accent-color:#1C7460"></progress>
+  <p class="small">완료 날짜당 50 XP · 같은 날 여러 번 운동해도 중복 지급하지 않아요.</p>
+</section>
+{% if game %}<section class="card hf-panel"><strong>퀘스트 보상 자동 반영 · {{ game.coins }} C</strong>
+  <p class="small">오늘의 퀘스트 {{ game.daily|selectattr('done')|list|length }} / {{ game.daily|length }}개</p>
+  <a class="hf-link" href="{{ url_for('game.shop') }}">성장한 핏이 확인하기</a></section>{% endif %}
 <section class="card parts-card">
   <span style="font-size: 14px; font-weight: 700">운동 {{ count }}개</span>
   <div class="chips">
@@ -29,6 +38,7 @@
   <h2>오늘 운동은 어땠나요?</h2>
   <p class="small" style="margin-top: 4px">다음 루틴의 횟수를 맞추는 데 써요</p>
   <form method="post" action="{{ url_for('workout.feedback') }}" class="feel-grid" role="group" aria-label="운동 강도 느낌">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     {% for f in feedback %}
     {% set on = record.feedback == f %}
     <button type="submit" name="feedback" value="{{ f }}" aria-pressed="{{ 'true' if on else 'false' }}">

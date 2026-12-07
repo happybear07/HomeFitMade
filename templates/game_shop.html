@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back %}
+{% block title %}핏이 상점 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}<strong>{{ game.coins }} C</strong></header>
+<section class="page-title"><h1>핏이 꾸미기</h1><p>운동으로 얻은 코인만 사용해요 · 현금 결제 없음</p></section>
+<section class="hf-panel card hf-fit-panel">
+  {% with grow=game.growth, colors=equipped_colors %}{% include 'fit_growth.html' %}{% endwith %}
+  <div><h2>Lv. {{ game.growth.level }} {{ game.growth.title }}</h2><p class="small">레벨 1~20까지 어깨·팔·몸통·다리가 단계적으로 변화해요.</p><span class="chip chip-mint">보유 {{ game.coins }} C</span></div>
+</section>
+<section class="section"><div class="section-head"><h2>아이템 상점</h2><span class="small">{{ game.owned|length }} / {{ item_catalog|length }} 소유</span></div>
+<div class="hf-shop-grid">
+  {% for sku,item in item_catalog.items() %}
+  <article class="card hf-shop-item">
+    <div class="hf-swatch" style="background:{{ item.color }}">{{ item.icon }}</div><strong>{{ item.name }}</strong>
+    <span class="small">{{ item.price }} C · Lv. {{ item.level }}</span>
+    {% if sku in game.owned %}
+      <form method="post" action="{{ url_for('game.equip') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit">{{ '착용 해제' if game.equipped.get(item.slot)==sku else '착용하기' }}</button></form>
+    {% else %}
+      <form method="post" action="{{ url_for('game.buy') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit" {{ 'disabled' if game.coins<item.price or game.growth.level<item.level }}>{{ '레벨 부족' if game.growth.level<item.level else '코인 부족' if game.coins<item.price else '구매하기' }}</button></form>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div></section>
+<section class="section"><div class="section-head"><h2>성장 미리보기</h2></div><p class="small">미리보기는 실제 레벨이나 기록을 변경하지 않아요.</p>
+<div class="hf-shop-grid">{% for gr in preview_levels %}<article class="card hf-shop-item">{% with grow=gr, colors={} %}{% include 'fit_growth.html' %}{% endwith %}<strong>Lv. {{ gr.level }}</strong><span class="small">{{ gr.title }}</span></article>{% endfor %}</div></section>
+{% endblock %}

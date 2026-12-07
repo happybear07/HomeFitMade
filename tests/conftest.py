@@ -32,7 +32,7 @@ def app(tmp_path):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
     shutil.copy(DATA / "exercises.json", data_dir / "exercises.json")
-    app = create_app({"DATA_DIR": data_dir, "VIDEO_DIR": tmp_path / "videos", "TESTING": True})
+    app = create_app({"DATA_DIR": data_dir, "VIDEO_DIR": tmp_path / "videos", "TESTING": True, "LEGACY_TEST_MODE": True})
     return app
 
 

@@ -6,6 +6,7 @@
 {% set total = state['items'] | length %}
 <header class="run-head">
   <form method="post" action="{{ url_for('workout.stop') }}" onsubmit="return confirm('운동을 그만할까요? 지금까지 한 세트는 기록돼요.')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <button class="icon-btn" type="submit" aria-label="그만하기" style="color: #FFFFFF">{{ icon('close', 22) }}</button>
   </form>
   <span class="count num">{{ state['i'] + 1 }} / {{ total }}</span>
@@ -31,11 +32,13 @@
     <span class="n num" id="count" data-seconds="{{ item['reps'] if item['unit'] == '초' else '' }}">{{ item['reps'] }}</span>
     <span class="u">{{ '초' if item['unit'] == '초' else '회' }}</span>
   </div>
+  {% if sample_video %}<p class="note note-plain">도식 시연용 영상 · 실제 운동 자세 검증을 거치지 않았어요.</p>{% endif %}
   <p class="desc">{{ ex.description }}</p>
   {% if ex.cautions %}<p class="note note-danger" style="margin-top: 12px">{{ icon('info', 16) }}{{ ex.cautions }}</p>{% endif %}
 
   <div class="actions">
     <form method="post" action="{{ url_for('workout.set_done') }}" id="set-done">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       {% if item['unit'] == '초' %}
         {# 시간형: 타이머를 켜고 0초가 되면 자동으로 세트 완료(D-5) #}
         <button class="cta" type="button" id="timer-btn">타이머 시작</button>
@@ -45,6 +48,7 @@
       {% endif %}
     </form>
     <form method="post" action="{{ url_for('workout.skip') }}" style="display: flex; justify-content: center">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <button class="text-btn" type="submit">이 운동 건너뛰기</button>
     </form>
     <p class="disclaimer">{{ DISCLAIMER }}</p>

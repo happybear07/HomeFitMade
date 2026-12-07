@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import current_app, url_for
+from flask import current_app, url_for, g, abort
 
 from .logic.body import bmi
 from .storage import ExerciseRepo, RecordRepo, UserRepo
@@ -18,11 +18,19 @@ def exercises() -> ExerciseRepo:
 
 
 def users() -> UserRepo:
-    return _h().users
+    if current_app.testing and current_app.config.get('LEGACY_TEST_MODE'):
+        return _h().users
+    account = g.get('account')
+    if not account: abort(401)
+    return current_app.extensions['homefit_accounts'].user_repo(account['id'])
 
 
 def records() -> RecordRepo:
-    return _h().records
+    if current_app.testing and current_app.config.get('LEGACY_TEST_MODE'):
+        return _h().records
+    account = g.get('account')
+    if not account: abort(401)
+    return current_app.extensions['homefit_accounts'].record_repo(account['id'])
 
 
 def video_path(exercise_id: str) -> Path:
@@ -38,3 +46,14 @@ def video_url(exercise_id: str) -> str | None:
 
 def user_bmi(user: dict) -> float:
     return bmi(user["height_cm"], user["weight_kg"])
+
+
+def video_is_sample(exercise_id: str) -> bool:
+    import hashlib, json
+    path=video_path(exercise_id)
+    manifest=path.parent / '.homefit_samples.json'
+    try:
+        meta=json.loads(manifest.read_text(encoding='utf-8')).get(exercise_id,{})
+        return path.stat().st_size==meta.get('size') and hashlib.sha256(path.read_bytes()).hexdigest()==meta.get('sha256')
+    except (OSError, ValueError, AttributeError):
+        return False

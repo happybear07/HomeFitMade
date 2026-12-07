@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back %}
+{% block title %}계정과 개인정보{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}</header>
+<section class="page-title"><h1>계정과 개인정보</h1><p>{{ account.username }} · {{ '영상 관리자' if account.admin else '일반 사용자' }}</p></section>
+<section class="hf-panel card">
+  <h2>내 데이터 관리</h2>
+  <p class="small">운동 정보와 기록은 계정별로 분리되며 저장 시 암호화됩니다. 비밀번호는 단방향 해시로 보관합니다. 현재 로컬 PC 전용이며 PC 관리자나 암호화 키를 가진 사람까지 막지는 못합니다.</p>
+  <a class="cta" href="{{ url_for('account.export') }}">내 기록 JSON 다운로드</a>
+  <p class="small">내보낸 파일은 평문입니다. 공유하거나 GitHub에 올리지 마세요.</p>
+  <form method="post" action="{{ url_for('account.logout') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta" type="submit">로그아웃</button>
+  </form>
+</section>
+<section class="hf-panel card">
+  <h2>계정 삭제</h2><p class="small">이 계정의 DB 프로필·기록·구매 아이템을 삭제합니다. 별도 백업은 삭제되지 않아요.</p>
+  <form method="post" action="{{ url_for('account.delete') }}" class="hf-form" onsubmit="return confirm('내 계정과 모든 기록을 삭제할까요?')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>비밀번호<input type="password" name="password" required autocomplete="current-password"></label>
+    <label>확인 문구<input name="confirm" placeholder="DELETE" required></label>
+    <button class="hf-danger" type="submit">계정 영구 삭제</button>
+  </form>
+</section>
+{% endblock %}

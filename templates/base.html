@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}홈핏 메이트{% endblock %}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 <link rel="icon" href="{{ url_for('static', filename='img/bear/happy.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach-v2.css') }}">
 </head>
 <body class="stage-{{ stage | default('g0') }}">
 <div class="app {% block app_class %}{% endblock %}">
