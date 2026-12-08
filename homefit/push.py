@@ -18,7 +18,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from flask import Blueprint, current_app, g, jsonify, request, url_for
+from flask import Blueprint, current_app, g, jsonify, request, send_from_directory, url_for
 
 from .logic.streak import BEAR_TEXT, bear_level, completed_dates, gap_days
 
@@ -164,6 +164,14 @@ def _hour(value) -> int:
 
 
 # ---------- 화면에서 부르는 주소 ----------
+@bp.get("/sw.js")
+def sw():
+    """서비스 워커는 사이트 맨 위(/)에서 내려줘야 사이트 전체를 맡는다(로그인 없이 열림)."""
+    response = send_from_directory(current_app.static_folder, "sw.js", mimetype="text/javascript")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @bp.get("/push/key")
 def key():
     return jsonify(key=store().public_key())
@@ -224,14 +232,6 @@ def tick():
 def register(app):
     app.extensions["homefit_push"] = PushStore(app.config["DATA_DIR"])
     app.register_blueprint(bp)
-
-    @app.after_request
-    def service_worker_scope(response):
-        # /static/sw.js 가 사이트 전체(/)를 맡을 수 있게 허락한다
-        if request.path == "/static/sw.js":
-            response.headers["Service-Worker-Allowed"] = "/"
-            response.headers["Cache-Control"] = "no-cache"
-        return response
 
     @app.context_processor
     def push_context():
