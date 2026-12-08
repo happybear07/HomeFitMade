@@ -44,7 +44,7 @@ def register(app):
             expected=session.get('_csrf',''); given=request.form.get('_csrf','')
             if not expected or not hmac.compare_digest(expected.encode(),given.encode()): abort(400)
         if request.endpoint is None or request.endpoint=='static': return
-        if request.endpoint in ('account.login','account.signup','push.tick'): return
+        if request.endpoint in ('account.login','account.signup','push.tick','push.sw'): return
         if not g.account: return redirect(url_for('account.login'))
         if request.endpoint in ('admin.videos','admin.upload') and not g.account['admin']: abort(403)
     @app.context_processor
