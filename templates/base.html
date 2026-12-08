@@ -7,7 +7,15 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 <link rel="icon" href="{{ url_for('static', filename='img/bear/happy.svg') }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+<meta name="theme-color" content="#D8F7EE">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="홈핏 메이트">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/coach-v2.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bear-levels.css') }}">
 </head>
 <body class="stage-{{ stage | default('g0') }}">
 <div class="app {% block app_class %}{% endblock %}">
