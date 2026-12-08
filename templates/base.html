@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/coach-v2.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/bear-levels.css') }}">
 </head>
-<body class="stage-{{ stage | default('g0') }}">
+<body class="stage-{{ stage | default('g0') }}"{% if badge_days is defined %} data-badge="{{ badge_days }}"{% endif %}>
 <div class="app {% block app_class %}{% endblock %}">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
@@ -31,5 +31,6 @@
   {% block body %}{% endblock %}
 </div>
 {% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/push.js') }}" defer></script>
 </body>
 </html>

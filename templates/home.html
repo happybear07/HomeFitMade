@@ -48,6 +48,9 @@
   {% if has_records and bear_next %}
   <p class="bear-next">{% if bear == 0 %}내일 운동을 쉬면 핏이가 바뀌기 시작해요{% else %}이대로 쉬면 <b class="num">{{ bear_next }}일</b> 뒤 핏이가 또 바뀌어요{% endif %}</p>
   {% endif %}
+  {% if account and not push_subscribed %}
+  <a class="bear-bell" href="{{ url_for('account.settings') }}#push">🔔 핏이 알림 받기</a>
+  {% endif %}
 </section>
 
 {% if account %}<div class="hf-account-link"><span>{{ account.username }}님</span><a href="{{ url_for('account.settings') }}">계정 · 개인정보</a></div>{% endif %}
