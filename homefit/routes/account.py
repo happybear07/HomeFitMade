@@ -1,5 +1,6 @@
 """Local multi-user authentication and privacy controls."""
-import hmac, secrets, json
+import hashlib, hmac, secrets, json, time
+from datetime import timedelta
 from flask import (Blueprint, current_app, session, g, request, redirect, url_for,
                    render_template, flash, abort, Response)
 from ..storage.accounts import AccountStore
@@ -12,9 +13,21 @@ def csrf_token():
     if '_csrf' not in session: session['_csrf']=secrets.token_urlsafe(32)
     return session['_csrf']
 
+# 홈 화면 앱처럼 쓰도록 로그인을 1년 유지하고, 앱을 열 때마다 기한을 다시 1년으로 늘린다.
+LOGIN_DAYS=365
+
+def keep_login(uid,token):
+    """남은 기한이 360일보다 짧아졌을 때만 1년으로 늘린다(매 요청마다 쓰지 않게)."""
+    if not isinstance(token,str) or len(token)>128: return
+    digest=hashlib.sha256(token.encode()).hexdigest(); now=time.time()
+    with store().db() as c:
+        c.execute('UPDATE auth_sessions SET expires=? WHERE owner=? AND token_hash=? AND expires<?',
+                  (now+LOGIN_DAYS*86400,uid,digest,now+360*86400))
+
 def register(app):
     app.extensions['homefit_accounts']=AccountStore(app.config['DATA_DIR'])
-    app.config.update(SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Lax')
+    app.config.update(SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE='Lax',
+                      PERMANENT_SESSION_LIFETIME=timedelta(days=LOGIN_DAYS))
     app.jinja_env.globals['csrf_token']=csrf_token
     app.register_blueprint(bp)
     @app.before_request
@@ -25,11 +38,13 @@ def register(app):
         if uid is not None:
             g.account=store().session_account(uid,session.get("login_token"))
             if not g.account: session.clear()
+            else:
+                session.permanent=True; keep_login(uid,session.get("login_token"))
         if request.method not in ('GET','HEAD','OPTIONS'):
             expected=session.get('_csrf',''); given=request.form.get('_csrf','')
             if not expected or not hmac.compare_digest(expected.encode(),given.encode()): abort(400)
         if request.endpoint is None or request.endpoint=='static': return
-        if request.endpoint in ('account.login','account.signup'): return
+        if request.endpoint in ('account.login','account.signup','push.tick'): return
         if not g.account: return redirect(url_for('account.login'))
         if request.endpoint in ('admin.videos','admin.upload') and not g.account['admin']: abort(403)
     @app.context_processor
@@ -44,7 +59,8 @@ def register(app):
         return response
 
 def sign_in(uid):
-    session.clear(); session['account_id']=uid; session['login_token']=store().new_session(uid); csrf_token()
+    session.clear(); session.permanent=True
+    session['account_id']=uid; session['login_token']=store().new_session(uid); csrf_token()
     return redirect(url_for('home.index'))
 
 @bp.route('/login',methods=['GET','POST'])

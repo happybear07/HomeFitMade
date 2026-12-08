@@ -40,7 +40,7 @@ def index():
     return render_template(
         "home.html", stage=stage, mood=MOOD[stage], gap=gap, streak=streak,
         bear=level, bear_alt=BEAR_TEXT[level][0], bear_title=BEAR_TEXT[level][1], bear_msg=BEAR_TEXT[level][2],
-        bear_next=days_to_next_level(gap),
+        bear_next=days_to_next_level(gap), badge_days=gap,
         has_records=bool(records), done_today=any(d == today and m == "done" for d, m in week_marks(records, today)),
         week=week_marks(records, today), today=today, user=user,
         coach=motivation(records, today, user.get('weekly_goal', 3)),
