@@ -1,7 +1,7 @@
 /* 홈핏 메이트: 서비스 워커 등록, 아이콘 배지, 알림 설정 화면 */
 (function () {
   const supported = 'serviceWorker' in navigator;
-  const reg = supported ? navigator.serviceWorker.register('/static/sw.js', { scope: '/' }).catch(() => null) : Promise.resolve(null);
+  const reg = supported ? navigator.serviceWorker.register('/sw.js').catch(() => null) : Promise.resolve(null);
 
   // 홈 화면 아이콘의 빨간 숫자 = 쉰 날짜 (body 의 data-badge 로 받는다)
   const badge = Number(document.body.dataset.badge || 'NaN');
