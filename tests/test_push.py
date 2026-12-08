@@ -116,9 +116,9 @@ def test_bad_subscription_and_csrf(secure_app):
     assert secure_app.test_client().post('/push/test').status_code == 400
 
 
-def test_service_worker_scope_header(secure_app):
-    r = secure_app.test_client().get('/static/sw.js')
-    assert r.status_code == 200 and r.headers['Service-Worker-Allowed'] == '/'
+def test_service_worker_served_from_root_without_login(secure_app):
+    r = secure_app.test_client().get('/sw.js')
+    assert r.status_code == 200 and 'javascript' in r.content_type and b'setAppBadge' in r.data
 
 
 def test_home_sets_badge_and_shows_bell(secure_app):
