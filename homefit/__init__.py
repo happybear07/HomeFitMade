@@ -46,7 +46,9 @@ def create_app(overrides: dict | None = None) -> Flask:
     )
 
     from .routes import account, game
+    from . import push
     account.register(app)
+    push.register(app)
     game.register(app)
     views.register(app)
 
