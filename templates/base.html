@@ -6,7 +6,9 @@
 <title>{% block title %}홈핏 메이트{% endblock %}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/bear/favicon.png') }}">
+{# 탭 아이콘: 홈 화면은 보이는 곰(시연용 ?stage= 포함)과, 다른 화면은 운동을 쉰 날짜에 따른 표정과 같다 #}
+{% set icon_mood = mood if mood is defined else (app_icon.mood if app_icon else 'happy') %}
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/bear/favicon-' ~ icon_mood ~ '.png') }}">
 <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
 <meta name="theme-color" content="#32B291">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +17,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/coach-v2.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pose.css') }}">
 </head>
-<body class="stage-{{ stage | default('g0') }}">
+<body class="stage-{{ stage | default('g0') }}" data-badge="{{ app_icon.badge if app_icon else '' }}">
 <div class="app {% block app_class %}{% endblock %}">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}

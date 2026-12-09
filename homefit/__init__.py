@@ -70,6 +70,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     from .routes import admin, battle, home, league, pose, pwa, records, routine, setup, workout
     for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp, pose.bp, battle.bp, league.bp, pwa.bp):
         app.register_blueprint(bp)
+    home.register(app)   # 탭 아이콘 표정과 앱 아이콘 배지(모든 화면)
 
     @app.before_request
     def _notice_recovered_files():

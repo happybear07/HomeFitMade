@@ -2,17 +2,41 @@
 
 from ..clock import today as clock_today
 from flask import Blueprint, current_app, g, redirect, render_template, request, url_for
+from werkzeug.exceptions import HTTPException
 
 from .. import context as ctx
 from ..logic.recommend import estimate_minutes
 from .routine import current_routine
 from ..logic.motivation import motivation
 from ..logic import league as league_rules
-from ..logic.streak import STAGES, gap_days, gap_stage, streak_days, week_marks
+from ..logic.streak import MOOD, STAGES, gap_days, gap_stage, goal_left, streak_days, week_marks
 
 bp = Blueprint("home", __name__)
 
-MOOD = {"g0": "happy", "g1": "sad", "g2": "angry", "g3": "fallen"}
+
+
+def app_icon() -> dict | None:
+    """모든 화면의 탭 아이콘과 앱 아이콘 배지에 쓸 값: {mood, badge}.
+    mood = 운동을 쉰 날짜에 따른 곰 표정, badge = 이번 주 목표까지 남은 운동 일수.
+    로그인 전이거나 내 정보가 없으면 None(기본 곰 아이콘, 배지 없음)."""
+    if "app_icon" in g:
+        return g.app_icon
+    icon = None
+    try:
+        if g.get("account") or current_app.config.get("LEGACY_TEST_MODE"):
+            user = ctx.users().get()
+            if user:
+                records, today = ctx.records().all(), clock_today()
+                icon = {"mood": MOOD[gap_stage(gap_days(records, today))],
+                        "badge": goal_left(records, today, user.get("weekly_goal", 3))}
+    except HTTPException:
+        icon = None
+    g.app_icon = icon
+    return icon
+
+
+def register(app) -> None:
+    app.context_processor(lambda: {"app_icon": app_icon()})
 
 
 @bp.get("/")

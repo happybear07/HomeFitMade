@@ -54,7 +54,16 @@
     }
   }
 
-  // 5) PWA: 홈 화면에 설치할 수 있도록 서비스 워커 등록 (https 또는 localhost에서만 동작)
+  // 5) 앱 아이콘 숫자 배지: 이번 주 목표까지 남은 운동 일수 (서버가 body의 data-badge에 넣어 준다)
+  //    홈 화면에 설치한 앱에서만 보인다(크롬·엣지 PC, 아이폰 홈 화면 앱). 지원하지 않으면 아무 일도 없다.
+  //    로그인 전 화면(data-badge 비어 있음)이나 목표를 채우면(0) 배지를 지운다.
+  if ('setAppBadge' in navigator && document.body.dataset.badge !== undefined) {
+    var left = Number(document.body.dataset.badge || 0);
+    var done = left > 0 ? navigator.setAppBadge(left) : navigator.clearAppBadge();
+    if (done && done.catch) done.catch(function () { /* 권한이 없거나 설치 전이면 무시 */ });
+  }
+
+  // 6) PWA: 홈 화면에 설치할 수 있도록 서비스 워커 등록 (https 또는 localhost에서만 동작)
   var me = document.currentScript;
   if ('serviceWorker' in navigator && me && me.dataset.sw) {
     window.addEventListener('load', function () {

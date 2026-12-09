@@ -8,6 +8,8 @@ import calendar
 from datetime import date, timedelta
 
 STAGES = ("g0", "g1", "g2", "g3")
+# 공백 단계별 마스코트 표정. 홈 화면 곰과 브라우저 탭 아이콘(favicon-<표정>.png)이 같이 바뀐다.
+MOOD = {"g0": "happy", "g1": "sad", "g2": "angry", "g3": "fallen"}
 
 
 def completed_dates(records: list[dict]) -> set[date]:
@@ -67,6 +69,17 @@ def week_marks(records: list[dict], today: date) -> list[tuple[date, str]]:
     done, stopped = completed_dates(records), stopped_dates(records)
     monday = today - timedelta(days=today.weekday())
     return [(d, _mark(d, today, done, stopped)) for d in (monday + timedelta(days=i) for i in range(7))]
+
+
+def goal_left(records: list[dict], today: date, weekly_goal: int) -> int:
+    """이번 주(월~일) 목표 일수까지 남은 운동 일수. 0이면 목표 달성.
+    설치한 앱 아이콘의 숫자 배지에 쓴다(static/js/page.js)."""
+    done = sum(1 for _, mark in week_marks(records, today) if mark == "done")
+    try:
+        goal = int(weekly_goal)
+    except (TypeError, ValueError):
+        goal = 3
+    return max(0, goal - done)
 
 
 def month_marks(records: list[dict], year: int, month: int, today: date) -> list[tuple[date, str]]:
