@@ -1,26 +1,65 @@
 {% extends 'base.html' %}
-{% from 'macros.html' import back %}
+{% from 'macros.html' import back, bar %}
 {% block title %}나의 운동 능력 평가 · 홈핏 메이트{% endblock %}
 {% block body %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
 <header class="topbar">{{ back(url_for('home.index')) }}</header>
-<section class="page-title"><h1>나의 운동 능력 평가</h1><p>상체 · 하체 · 코어, 각각 30초 관찰</p></section>
-<section class="section"><div class="card" style="padding:18px;display:grid;gap:12px">
-<p>운동 경험만으로 정하지 않고 실제 카메라 관찰값을 참고해 추천 난이도를 정해요. 최대한 많이 하기보다 편안한 속도와 자세를 유지하세요. 종목 사이에 충분히 쉬고 준비되면 시작하세요.</p>
-{% if draft.id %}
-<h2>진행 상황 {{ draft.steps|length }} / 3</h2><progress value="{{ draft.steps|length }}" max="3" style="width:100%"></progress>
-{% for key,part,mid,high,label in steps %}<div><strong>{{ loop.index }}. {{ label }} · {{ part }}</strong><p class="small">{% if key in draft.steps %}완료 · 정자세 {{ draft.steps[key].good_reps }}회 · 판정 {{ draft.steps[key].form_score }}%{% elif next_step and key == next_step[0] %}다음 평가{% else %}대기 중{% endif %}</p></div>{% endfor %}
-{% if next_step %}<a class="cta" href="{{ url_for('camera_coach.start',exercise=next_step[0],assessment=1) }}">{{ next_step[4] }} 30초 평가 시작</a>{% endif %}
-{% else %}<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta" name="action" value="begin">{{ '다시 평가하기' if previous else '카메라 평가 시작' }}</button></form>{% endif %}
-<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta cta-ghost" name="action" value="skip">평가 건너뛰고 홈으로</button></form>
-<p class="small">카메라 사용은 선택이에요. 이미 저장한 종목별 측정은 건너뛰어도 성장 연구소에 남으며, 그곳에서 삭제할 수 있어요. 영상·관절 좌표는 서버로 보내지 않으며 숫자와 성공 시각만 내 계정에 보관해요. 카메라 판정은 실제 근력이나 의학적 체력 진단이 아니에요. 통증이 있으면 즉시 중단하세요.</p>
-</div></section>
+<section class="page-title"><h1>나의 운동 능력 평가</h1><p>상체 · 하체 · 코어를 30초씩 카메라로 살펴봐요</p></section>
+
+<section class="card cx-card">
+  <p class="note note-mint">운동 경험만으로 정하지 않고 실제 동작을 보고 추천 난이도를 정해요. 많이 하기보다 편안한 속도와 자세가 중요해요.</p>
+  {# 세 종목: 번호 대신 그림 + 상태 #}
+  <div class="cx-steps">
+    {% for key, part, mid, high, label in steps %}
+    {% set done = draft.id and key in draft.steps %}
+    {% set is_next = draft.id and next_step and key == next_step[0] %}
+    <div class="cx-step{{ ' is-done' if done }}{{ ' is-next' if is_next }}">
+      {% if done %}<span class="cx-badge" aria-hidden="true">✓</span>{% endif %}
+      <span class="cx-thumb" style="background: {{ part | part_bg }}"><img src="{{ url_for('static', filename='img/setup/' ~ key ~ '.webp') }}" alt="" loading="lazy"></span>
+      <strong>{{ label }}</strong>
+      <span style="color: {{ part | part_fg }}">{{ part }}</span>
+      <span>{% if done %}정자세 {{ draft.steps[key].good_reps }}회{% elif is_next %}지금 할 차례{% elif draft.id %}대기 중{% else %}30초{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% if draft.id %}
+    {{ bar(draft.steps | length, 3, '평가 진행') }}
+    {% if next_step %}<a class="cta" href="{{ url_for('camera_coach.start', exercise=next_step[0], assessment=1) }}">📷 {{ next_step[4] }} 30초 평가 시작</a>{% endif %}
+  {% else %}
+    <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta" name="action" value="begin">📷 {{ '다시 평가하기' if previous else '카메라 평가 시작' }}</button></form>
+  {% endif %}
+  <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cx-btn" style="width: 100%" name="action" value="skip">평가 건너뛰고 홈으로</button></form>
+  <p class="small">종목 사이에 충분히 쉬고, 통증이 있으면 바로 멈추세요. 영상·관절 좌표는 서버로 보내지 않고 숫자와 성공 시각만 내 계정에 보관해요. 카메라 판정은 의학적 체력 진단이 아니에요.</p>
+</section>
+
 {% set report = summary or previous %}
-{% if report %}<section class="section"><div class="card" style="padding:18px;display:grid;gap:12px">
-<h2>{{ '이번 평가 결과' if summary else '저장된 평가 결과' }}</h2>
-<h3>종합 권장 단계: {{ report.overall }}</h3><p class="small">전신 루틴은 가장 낮은 부위 단계에 맞추고, 부위별 루틴은 해당 부위의 평가를 참고해요. 기존 운동 경험보다 높은 단계로 자동 변경하지 않아요.</p>
-{% for part, row in report.parts.items() %}<div><div style="display:flex;justify-content:space-between"><strong>{{ part }} · {{ row.label }}</strong><b>{{ row.level }}</b></div><progress max="100" value="{{ row.score }}" style="width:100%"></progress><p class="small">정자세 {{ row.good }}회 / {{ row.total }}회 · 자세 판정 {{ row.form }}%</p></div>{% endfor %}
-<p class="small">막대는 프로젝트에서 정한 기준 횟수 대비 달성률이에요. 표준화된 체력 백분위가 아니에요. 조명·각도·컨디션에 따라 달라질 수 있어요.</p>
-{% if summary %}<form method="post" style="display:grid;gap:8px"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta" name="action" value="apply">평가 저장하고 추천에 반영</button><button class="cta cta-ghost" name="action" value="save">결과만 저장하기</button></form>
-{% else %}<p>추천 반영: {{ '켜짐' if previous.applied else '꺼짐' }}</p><p>현재 전신 추천: {{ effective(user,'전신') }}</p><form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta cta-ghost" name="action" value="{{ 'disable' if previous.applied else 'enable' }}">{{ '추천 반영 끄기' if previous.applied else '추천 반영 켜기' }}</button></form>{% endif %}
-</div></section>{% endif %}
+{% if report %}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg></span>
+    <div><h2>{{ '이번 평가 결과' if summary else '저장된 평가 결과' }}</h2><span>종합 권장 단계: {{ report.overall }}</span></div></div>
+  <div class="cx-list">
+    {% for part, row in report.parts.items() %}
+    <div class="cx-row">
+      <div class="cx-row-top"><strong>{{ part }} · {{ row.label }}</strong><span class="cx-level" style="background: {{ part | part_bg }}; color: {{ part | part_fg }}">{{ row.level }}</span></div>
+      {{ bar(row.score, 100, part ~ ' 달성률') }}
+      <p class="small">정자세 {{ row.good }}회 / {{ row.total }}회 · 자세 판정 {{ row.form }}%</p>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="small">막대는 우리 앱이 정한 기준 횟수 대비 달성률이에요(체력 백분위가 아니에요). 전신 루틴은 가장 낮은 부위 단계에 맞추고, 기존 경험보다 높은 단계로 자동으로 올리지 않아요.</p>
+  {% if summary %}
+  <form method="post" style="display: grid; gap: 8px"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="cta" name="action" value="apply">저장하고 추천에 반영</button>
+    <button class="cx-btn" name="action" value="save">결과만 저장하기</button></form>
+  {% else %}
+  <form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="{{ 'disable' if previous.applied else 'enable' }}">
+    <label class="cx-switch"><span>추천에 반영하기<small>지금 전신 추천 단계: {{ effective(user, '전신') }}</small></span>
+      <input type="checkbox" {{ 'checked' if previous.applied }} data-autosubmit><i aria-hidden="true"></i></label>
+    <noscript><button class="cx-btn" type="submit">{{ '반영 끄기' if previous.applied else '반영 켜기' }}</button></noscript>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+<div style="height: 24px"></div>
 {% endblock %}

@@ -10,7 +10,7 @@
   <a class="cta" href="{{ url_for('account.export') }}">내 기록 JSON 다운로드</a>
   <p class="small">내보낸 파일은 평문입니다. 공유하거나 GitHub에 올리지 마세요.</p>
   <form method="post" action="{{ url_for('account.logout') }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta" type="submit">로그아웃</button>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="cta cta-ghost" type="submit">로그아웃</button>
   </form>
 </section>
 <section class="hf-panel card">

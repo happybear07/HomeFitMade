@@ -10,6 +10,11 @@
     });
   });
 
+  // 1-1) data-autosubmit 스위치는 바꾸는 즉시 저장한다 (카메라 성장 연구소 설정)
+  document.querySelectorAll('input[data-autosubmit]').forEach(function (input) {
+    input.addEventListener('change', function () { input.form.requestSubmit(); });
+  });
+
   // 2) 관리자 화면: 고른 영상 파일 이름을 보여 준다
   var file = document.getElementById('file');
   var fileName = document.getElementById('file-name');

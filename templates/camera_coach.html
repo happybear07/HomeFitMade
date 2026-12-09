@@ -2,21 +2,56 @@
 {% from 'macros.html' import back %}
 {% block title %}카메라 성장 연구소 · 홈핏 메이트{% endblock %}
 {% block body %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
+{% set PART = {'pushup': '상체', 'knee_pushup': '상체', 'squat': '하체', 'bridge': '하체', 'leg_raise': '코어'} %}
 <header class="topbar">{{ back(url_for('home.index')) }}</header>
 <section class="page-title"><h1>카메라 성장 연구소</h1><p>30초 정자세 측정 · 과거의 나와 대결</p></section>
-<section class="section"><div class="card" style="padding:16px;display:grid;gap:10px">
-<p>무리해서 횟수를 늘릴 필요는 없어요. 같은 종목과 촬영 조건에서 변화만 비교해요. 중단한 측정은 저장하지 않아요.</p>
-<form method="post" action="{{ url_for('camera_coach.settings') }}" style="display:grid;gap:10px"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="enabled" value="yes" {{ 'checked' if profile.enabled }}> 카메라 결과를 추천 및 보스 보너스에 반영</label><p class="small">최근 28일 중 서로 다른 두 날의 측정이 있으면 같은 종목의 권장 횟수를 보수적으로 줄일 수 있어요. 운동량을 자동으로 늘리지는 않아요. 오늘 측정한 같은 종목의 루틴을 완료하면 보스 보너스 조건에도 반영돼요. 측정만으로 코인을 지급하지 않아요.</p><button class="cta cta-ghost">설정 저장</button></form>
-<a class="cta cta-ghost" href="{{ url_for('camera_coach.assessment') }}">초기 운동 능력 평가 · 다시 측정</a>
-<a href="{{ url_for('coach.index') }}">맞춤 코치 3.0 · 체성분 및 주간 계획</a>
-</div></section>
-{% for key,label,history in rows %}
-<section class="section"><div class="card" style="padding:16px;display:grid;gap:9px"><h2>{{ label }}</h2>
-{% if history %}<p>최근 {{ history[0].date }} · 정자세 {{ history[0].good_reps }}회 · 판정 {{ history[0].form_score }}%</p>
-{% for r in history %}<div style="display:flex;gap:8px;align-items:center"><span class="small">{{ r.date }}</span><progress max="{{ [history|map(attribute='good_reps')|max,1]|max }}" value="{{ r.good_reps }}" style="flex:1;min-width:0"></progress><b>{{ r.good_reps }}회</b></div>{% endfor %}
-<a class="cta" href="{{ url_for('camera_coach.start',exercise=key,ghost=1) }}">과거의 나와 대결</a>
-{% else %}<p class="small">아직 비교 기록이 없어요.</p>{% endif %}
-<a class="cta cta-ghost" href="{{ url_for('camera_coach.start',exercise=key) }}">30초 측정하기</a></div></section>
+
+<section class="card cx-card">
+  <p class="note note-mint">무리해서 늘릴 필요 없어요. 같은 종목·같은 촬영 조건에서 변화만 비교해요.</p>
+  <form method="post" action="{{ url_for('camera_coach.settings') }}" style="display: grid; gap: 8px">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="cx-switch"><span>추천과 보스 보너스에 반영<small>서로 다른 두 날 측정하면 같은 종목 권장 횟수를 보수적으로 줄일 수 있어요. 늘리지는 않아요.</small></span>
+      <input type="checkbox" name="enabled" value="yes" {{ 'checked' if profile.enabled }} data-autosubmit><i aria-hidden="true"></i></label>
+    <noscript><button class="cx-btn" type="submit">설정 저장</button></noscript>
+  </form>
+  <div class="cx-links">
+    <a href="{{ url_for('camera_coach.assessment') }}"><span class="cx-ico"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg></span>능력 평가 다시 하기</a>
+    <a href="{{ url_for('coach.index') }}"><span class="cx-ico" style="background: #E8EAF4; color: #4A5899"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span>맞춤 코치</a>
+  </div>
+</section>
+
+<section class="section"><div class="section-head"><h2>종목별 기록</h2><span class="small">최근 5번</span></div></section>
+{% for key, label, history in rows %}
+{% set part = PART.get(key, '코어') %}
+<section class="card cx-card">
+  <div class="cx-ex">
+    <span class="cx-thumb" style="background: {{ part | part_bg }}"><img src="{{ url_for('static', filename='img/setup/' ~ key ~ '.webp') }}" alt="" loading="lazy"></span>
+    <div class="cx-ex-info">
+      <strong>{{ label }}</strong>
+      {% if history %}
+      <span>최근 {{ history[0].date[5:] | replace('-', '.') }} · 정자세 {{ history[0].good_reps }}회 · 판정 {{ history[0].form_score }}%</span>
+      {% set top = [history | map(attribute='good_reps') | max, 1] | max %}
+      <div class="cx-hist" role="img" aria-label="최근 측정 정자세 횟수: {% for r in history | reverse %}{{ r.good_reps }}회 {% endfor %}">
+        {% for r in history | reverse %}<i style="height: {{ [100 * r.good_reps / top, 8] | max | round(0) }}%" title="{{ r.date }} · {{ r.good_reps }}회"></i>{% endfor %}
+      </div>
+      {% else %}
+      <span style="color: {{ part | part_fg }}; font-weight: 700">{{ part }}</span><span>아직 비교할 기록이 없어요</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="cx-btns{{ ' one' if not history }}">
+    <a class="cx-btn" href="{{ url_for('camera_coach.start', exercise=key) }}">⏱ 30초 측정</a>
+    {% if history %}<a class="cx-btn is-main" href="{{ url_for('camera_coach.start', exercise=key, ghost=1) }}">👻 과거의 나와 대결</a>{% endif %}
+  </div>
+</section>
 {% endfor %}
-<section class="section"><div class="card" style="padding:16px"><p class="small">영상은 저장하지 않고 개수와 정자세 시각만 기존 계정 프로필에 저장해요. 카메라 판정은 체력 진단이나 의료 평가가 아니며 기기·조명·자세에 따라 달라져요.</p><form method="post" action="{{ url_for('camera_coach.settings') }}" data-confirm="모든 카메라 측정 기록을 지울까요?"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="text-btn" name="clear" value="yes">카메라 기록 전체 삭제</button></form></div></section>
+
+<section class="cx-card" style="padding-top: 4px">
+  <p class="small">영상은 저장하지 않고 개수와 정자세 시각만 내 계정에 저장해요. 측정만으로는 코인을 주지 않아요. 카메라 판정은 체력 진단이 아니며 기기·조명·자세에 따라 달라져요.</p>
+  <form method="post" action="{{ url_for('camera_coach.settings') }}" data-confirm="모든 카메라 측정 기록을 지울까요?">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="text-btn" name="clear" value="yes" style="padding: 4px 0">카메라 기록 전체 삭제</button>
+  </form>
+</section>
+<div style="height: 24px"></div>
 {% endblock %}

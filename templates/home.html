@@ -95,7 +95,8 @@
   </a>
 </nav>
 {% include "coach_card.html" %}
-<section class="card hf-panel"><strong>맞춤 코치 3.0</strong><p class="small">체성분 · 운동별 수행 분석 · 주간 계획</p><a class="hf-link" href="{{ url_for('coach.index') }}">내 맞춤 코치 열기</a></section>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
+<a class="card cx-entry" href="{{ url_for('coach.index') }}"><span class="cx-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span><div><strong>맞춤 코치</strong><span class="small">주간 계획 · 운동별 분석 · 체성분</span></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
 {% if game %}{% include 'game_card.html' %}{% endif %}
 
 <section class="section">

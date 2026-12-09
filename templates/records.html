@@ -2,8 +2,8 @@
 {% from "macros.html" import back, icon, tabbar %}
 {% block title %}운동 기록 · 홈핏 메이트{% endblock %}
 {% block body %}
-<header class="topbar">{{ back(url_for('home.index')) }}</header>
-<section class="page-title"><h1>운동 기록</h1><a href="{{ url_for('coach.index') }}">맞춤 코치 · 성장 리포트</a></section>
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('coach.index') }}">맞춤 코치</a></header>
+<section class="page-title"><h1>운동 기록</h1></section>
 
 <section class="headline">
   <p class="big-line">{{ month }}월에 <span class="accent">{{ done_days }}일</span> 운동했어요</p>
