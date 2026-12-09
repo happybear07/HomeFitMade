@@ -82,7 +82,10 @@ def store(request, tmp_path):
 def test_store_challenge_flow(store):
     a, b, c = (store.register(n, PW) for n in ("alpha", "beta", "gamma"))
     store.record_repo(a).append(record())
-    assert store.game(a, TODAY, PARTS)["coins"] == 35
+    assert store.game(a, TODAY, PARTS)["coins"] == 10                          # 루틴 마무리만
+    assert store.check_habit(a, TODAY, "diet") and store.check_habit(a, TODAY, "run") and store.check_habit(a, TODAY, "run")
+    assert not store.check_habit(a, TODAY, "move")
+    assert store.game(a, TODAY, PARTS)["coins"] == 35                          # + 식단 10 + 러닝 15(한 번만)
     assert store.create_challenge(b, "pushup", 10, 60, TODAY, PARTS) == (None, "코인이 부족해요.")
 
     code, err = store.create_challenge(a, "pushup", 30, 60, TODAY, PARTS)
@@ -90,7 +93,7 @@ def test_store_challenge_flow(store):
     assert store.buy(a, "mint_band", TODAY, PARTS) is not None                 # 묶인 코인으로는 못 산다
     assert store.join_challenge(code, a, TODAY, PARTS)                         # 내 내기엔 참가 못 함
     assert store.join_challenge(code, b, TODAY, PARTS) == "코인이 부족해요."
-    store.record_repo(b).append(record())
+    store.record_repo(b).append(record()); store.check_habit(b, TODAY, "diet"); store.check_habit(b, TODAY, "run")
     assert store.join_challenge(code, b, TODAY, PARTS) is None
     assert store.join_challenge(code, c, TODAY, PARTS)                         # 자리가 찼다
 
@@ -252,11 +255,11 @@ def test_catalog_3d_demo_slot(tmp_path):
     """영상이 없거나 도식 영상뿐이면 3D 동작 그림 자리를 만들고, 진짜 시범 영상이 있으면 영상을 그대로 둔다."""
     app = make(tmp_path)
     c = app.test_client(); signup(c, "alpha"); profile(c)
-    page = c.get("/exercises").get_data(as_text=True)
+    page = c.get("/exercises/push_up").get_data(as_text=True)                   # 도감 상세 화면
     assert 'data-demo="push_up"' in page and "js/demo/mount.js" in page
     (tmp_path / "videos" / "push_up.mp4").write_bytes(b"real video")
-    page = c.get("/exercises").get_data(as_text=True)
-    assert 'data-demo="push_up"' not in page and 'data-demo="bodyweight_squat"' in page
+    assert 'data-demo="push_up"' not in c.get("/exercises/push_up").get_data(as_text=True)
+    assert 'data-demo="bodyweight_squat"' in c.get("/exercises/bodyweight_squat").get_data(as_text=True)
 
 
 def test_challenge_web_flow(tmp_path):
@@ -271,7 +274,7 @@ def test_challenge_web_flow(tmp_path):
     done = dict(id="r1", date=day.isoformat(), completed=True, minutes=10,
                 items=[{"id": e, "sets_done": 3} for e in list(parts)[:4]])
     for uid in (ua, ub):
-        s.record_repo(uid).append(done)
+        s.record_repo(uid).append(done); s.check_habit(uid, day, "diet"); s.check_habit(uid, day, "run")
     coins = s.game(ua, day, parts)["coins"]
     assert coins >= 20 and f"{coins} C" in a.get("/challenges").get_data(as_text=True)
     r = post(a, "/challenges", {"exercise": "pushup", "stake": "20", "time_limit": "60"})

@@ -58,8 +58,15 @@ def test_workout_and_shop_end_to_end(secure_app):
         if r.headers['Location'].endswith('/complete'):break
     else:pytest.fail('운동 완료 안 됨')
     assert c.get('/complete').status_code==200
+    dex=c.get('/exercises').get_data(as_text=True)                          # 해 본 운동은 도감에 색이 채워진다
+    assert 'class="dex-cell is-seen"' in dex and '0</b> / 26 발견' not in dex
     home=c.get('/').get_data(as_text=True)
-    assert '50 XP' in home and '35 C' in home
+    assert '50 XP' in home and '10 C' in home and '35 C' not in home
+    for q in ('diet','run','run','balance'):                               # 식단·러닝 직접 체크(두 번 눌러도 한 번)
+        assert post(c,'/quest/check',{'quest':q}).headers['Location'].endswith('/#quests')
+    home=c.get('/').get_data(as_text=True)
+    assert '35 C' in home and 'class="qx-btn"' not in home
+    assert c.get('/account/export').json['habit_checks'][0][1]=='diet'
     assert post(c,'/shop/buy',{'sku':'mint_band'}).status_code==302
     assert post(c,'/shop/equip',{'sku':'mint_band'}).status_code==302
     assert c.get('/account/export').json['owned']==['mint_band']

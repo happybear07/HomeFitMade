@@ -17,8 +17,17 @@ def _date(record):
     try: return date.fromisoformat(record['date'])
     except (KeyError, TypeError, ValueError): return None
 
-def quest_state(records, today, parts_by_id):
-    """Reward once per period. Derive from completed days, not page loads or clicks."""
+# 스스로 체크하는 생활 퀘스트(운동 기록으로는 알 수 없어서 사용자가 하루 한 번 눌러 완료한다).
+# 오늘 날짜만 체크할 수 있고, 한 번 체크하면 되돌리지 않는다(이미 쓴 코인이 음수가 되지 않게).
+HABITS = {
+    'diet': dict(name='채소·단백질 챙긴 한 끼', icon='🥗', coins=10),
+    'run':  dict(name='20분 걷기·러닝', icon='🏃', coins=15),
+}
+
+
+def quest_state(records, today, parts_by_id, checks=()):
+    """Reward once per period. 운동 퀘스트는 완료한 기록에서, 생활 퀘스트는 체크(checks)에서 계산한다.
+    checks: (날짜, 퀘스트 id) 쌍 목록. 미래 날짜나 모르는 퀘스트는 무시한다."""
     days=defaultdict(lambda: {'minutes':0.0,'parts':set()})
     for r in records:
         d=_date(r)
@@ -30,15 +39,18 @@ def quest_state(records, today, parts_by_id):
         days[d]['parts'].update(parts_by_id[i['id']] for i in items if i.get('id') in parts_by_id)
     weeks=defaultdict(set)
     for d in days: weeks[d-timedelta(days=d.weekday())].add(d)
+    checked=defaultdict(set)
+    for d,qid in checks:
+        d=d if isinstance(d,date) else date.fromisoformat(str(d))
+        if d<=today and qid in HABITS: checked[d].add(qid)
     def daily(d):
-        data=days.get(d,{'minutes':0,'parts':set()})
-        return [dict(id='start',name='오늘 루틴 마무리하기',progress=int(d in days),target=1,coins=10),
-                dict(id='move',name='3분 루틴 기록하기',progress=min(3,int(data['minutes'])),target=3,coins=10),
-                dict(id='balance',name='두 부위 움직이기',progress=min(2,len(data['parts'])),target=2,coins=15)]
+        return [dict(id='start',name='오늘 루틴 마무리하기',icon='💪',progress=int(d in days),target=1,coins=10,check=False)]+[
+                dict(id=k,name=h['name'],icon=h['icon'],progress=int(k in checked.get(d,())),target=1,coins=h['coins'],check=True)
+                for k,h in HABITS.items()]
     def weekly(d):
-        return [dict(id='habit',name='이번 주 3일 운동하기',progress=min(3,len(weeks.get(d,set()))),target=3,coins=30)]
+        return [dict(id='habit',name='이번 주 3일 운동하기',icon='🔥',progress=min(3,len(weeks.get(d,set()))),target=3,coins=30)]
     def finished(q): return q['progress']>=q['target']
-    earned=sum(q['coins'] for d in days for q in daily(d) if finished(q))
+    earned=sum(q['coins'] for d in set(days)|set(checked) for q in daily(d) if finished(q))
     earned+=sum(q['coins'] for d in weeks for q in weekly(d) if finished(q))
     monday=today-timedelta(days=today.weekday())
     return {'earned':earned,'daily':[dict(q,done=finished(q)) for q in daily(today)],

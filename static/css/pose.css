@@ -51,17 +51,23 @@
 .home-play strong { font-size: 16px; }
 
 /* 촬영 위치 안내 */
-.pose-guide { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.pose-guide { padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
 .pose-guide [hidden] { display: none !important; }
-.pose-guide svg { width: 100%; max-width: 360px; height: auto; display: block; margin: 0 auto; }
-.pose-guide ol { margin: 6px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--text-body); }
-.g-floor { stroke: var(--line); stroke-width: 3; fill: none; stroke-linecap: round; }
-.g-phone { fill: var(--text); }
-.g-lens { fill: var(--cta); }
-.g-sight { stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 4 4; fill: none; }
-.g-body { stroke: var(--text-body); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.g-body-fill { fill: var(--text-body); }
-.g-label { font-size: 11px; fill: var(--text-sub); font-family: inherit; }
+.pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pg-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.pg-body { display: flex; flex-direction: column; gap: 14px; }
+.pg-scene { position: relative; margin: 0; border-radius: 20px; overflow: hidden; }
+.pg-scene img { display: block; width: 100%; height: auto; }
+.pg-dist { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px;
+           background: rgba(255, 255, 255, .92); font-size: 12px; font-weight: 800; letter-spacing: -0.01em; }
+.pg-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pg-steps li { display: flex; align-items: center; gap: 12px; }
+.pg-ico { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; }
+.pg-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pg-steps div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pg-steps b { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
+.pg-steps span { font-size: 12.5px; color: var(--text-sub); line-height: 1.45; word-break: keep-all; }
+.pg-tips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 
 /* ---------- 실시간 랜덤 대결 ---------- */
 .battle-me { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 16px 8px; text-align: center; }

@@ -35,3 +35,10 @@ def equip():
     error=store().equip(g.account['id'],request.form.get('sku',''))
     flash(error or '핏이의 꾸미기를 변경했어요.','error' if error else 'ok')
     return redirect(url_for('game.shop'))
+
+@bp.post('/quest/check')
+def check_quest():
+    """식단·러닝처럼 기록으로 알 수 없는 퀘스트를 오늘 완료로 체크한다(하루 한 번, 되돌리기 없음)."""
+    if store().check_habit(g.account['id'],today(),request.form.get('quest','')):
+        flash('퀘스트 완료! 코인을 받았어요.','ok')
+    return redirect(url_for('home.index')+'#quests')

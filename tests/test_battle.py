@@ -390,7 +390,8 @@ def test_new_exercises_on_pages_and_queue(tmp_path):
     a, b = app.test_client(), app.test_client()
     signup(a, "alpha"); profile(a); signup(b, "beta"); profile(b)
     page = a.get("/pose?exercise=bridge").get_data(as_text=True)
-    assert 'data-exercise="bridge"' in page and 'data-guide="bridge leg_raise" >' in page   # 누운 운동 안내가 보임
+    assert 'data-exercise="bridge"' in page and 'data-guide="bridge" >' in page   # 브릿지 촬영 안내가 보임
+    assert 'data-guide="squat" hidden' in page and 'img/setup/bridge.webp' in page
     assert "레그 레이즈" in a.get("/battle").get_data(as_text=True)
     assert post(a, "/battle/queue", {"exercise": "leg_raise"}).json == {"status": "waiting"}
     url = post(b, "/battle/queue", {"exercise": "leg_raise"}).json["url"]
@@ -416,3 +417,11 @@ def test_grade_emblem_pictures_exist():
     assert len(images) == len(rules.GRADES) + 1
     for img in images:
         assert (static / img).exists(), img
+
+
+def test_every_pose_exercise_has_a_setup_picture():
+    """자세 분석 운동마다 촬영 준비 장면 그림이 있어야 한다(static/img/setup/<운동>.webp)."""
+    from pathlib import Path
+    from homefit.logic.challenge import EXERCISES
+    root = Path(__file__).resolve().parent.parent / "static" / "img" / "setup"
+    assert sorted(p.stem for p in root.glob("*.webp")) == sorted(EXERCISES)

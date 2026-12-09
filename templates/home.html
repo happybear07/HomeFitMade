@@ -42,6 +42,40 @@
 </section>
 
 {% if account %}<div class="hf-account-link"><span>{{ account.username }}님</span><a href="{{ url_for('account.settings') }}">계정 · 개인정보</a></div>{% endif %}
+{# 대결·랭크 바로가기: 글 대신 아이콘 타일 한 줄. 자세한 설명은 aria-label(화면 읽기)에 둔다 #}
+<nav class="card quick" aria-label="대결과 랭크">
+  <a class="quick-item" href="{{ url_for('battle.lobby') }}" aria-label="실시간 랜덤 대결: 모르는 사람과 동시에 겨루고 랭킹을 올려요">
+    <span class="quick-ico" style="background: #D8F7EE; color: #1C7460">
+      <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg>
+    </span>
+    <span class="quick-lbl">대결</span>
+  </a>
+  {% if rank %}
+  <a class="quick-item" href="{{ url_for('battle.ranking') }}" aria-label="대결 랭크 {{ rank.letter }} {{ rank.name }}: 랭킹 보기">
+    <span class="quick-ico quick-emblem"><img src="{{ url_for('static', filename=rank.image) }}" alt=""></span>
+    <span class="quick-lbl">랭크</span>
+  </a>
+  {% endif %}
+  {% if league %}{% from "_tier_badge.html" import badge %}
+  <a class="quick-item" href="{{ url_for('league.page') }}"
+     aria-label="주간 리그 · {{ league.tier.name }}: {% if league.joined %}이번 주 {{ league.xp }} XP{% else %}이번 주 첫 운동으로 참가{% endif %}">
+    <span class="quick-ico quick-emblem">{{ badge(league.tier, 38) }}</span>
+    <span class="quick-lbl">리그</span>
+  </a>
+  {% endif %}
+  <a class="quick-item" href="{{ url_for('pose.page') }}" aria-label="자세 분석: 카메라로 개수와 자세를 봐요">
+    <span class="quick-ico" style="background: #F6E9E3; color: #A8735C">
+      <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+    </span>
+    <span class="quick-lbl">자세</span>
+  </a>
+  <a class="quick-item" href="{{ url_for('pose.challenges') }}" aria-label="친구와 내기: 코인을 걸고 정자세 개수로 겨뤄요">
+    <span class="quick-ico" style="background: #E8EAF4; color: #4A5899">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>
+    </span>
+    <span class="quick-lbl">내기</span>
+  </a>
+</nav>
 {% include "coach_card.html" %}
 {% if game %}{% include 'game_card.html' %}{% endif %}
 
@@ -68,18 +102,6 @@
       <span>{{ routine.level }} · 운동 {{ routine['items'] | length }}개</span>
       <strong>약 {{ minutes | minutes }}</strong>
     </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="section-head"><h2>자세 분석 · 내기</h2></div>
-  <div class="home-play">
-    <a class="card" href="{{ url_for('pose.page') }}"><strong>개수 세기</strong><span class="small">카메라로 푸시업·스쿼트 개수와 자세를 봐요</span></a>
-    <a class="card" href="{{ url_for('pose.challenges') }}"><strong>친구와 내기</strong><span class="small">코인을 걸고 정자세 개수로 겨뤄요</span></a>
-    <a class="card home-battle" href="{{ url_for('battle.lobby') }}"><strong>실시간 랜덤 대결</strong><span class="small">모르는 사람과 동시에 겨루고 랭킹을 올려요</span></a>
-    {% if league %}{% from "_tier_badge.html" import badge %}
-    <a class="card home-battle home-league" href="{{ url_for('league.page') }}">{{ badge(league.tier, 40) }}<strong>주간 리그 · {{ league.tier.name }}</strong><span class="small">{% if league.joined %}이번 주 {{ league.xp }} XP · 순위 보기{% else %}이번 주 첫 운동으로 리그에 참가해요{% endif %}</span></a>
-    {% endif %}
   </div>
 </section>
 

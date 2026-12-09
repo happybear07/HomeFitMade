@@ -1,6 +1,6 @@
 """S3 루틴 추천: 기존 추천 + 시간·컨디션·부위 제외 및 운동 도감."""
 from ..clock import today
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, abort, redirect, render_template, request, url_for
 from .. import context as ctx
 from ..logic.recommend import estimate_minutes
 from ..logic.personalize import EFFORTS, REGIONS, TIMES, options, personalized_routine
@@ -42,13 +42,38 @@ def show():
 
 @bp.get('/exercises')
 def catalog():
+    """운동 도감: 정사각형 칸으로 모아 보기. 한 번이라도 해 본 운동은 '발견'으로 색이 채워진다."""
     part = request.args.get('part', '전신')
     if part not in PART_OPTIONS:
         part = '전신'
     q = request.args.get('q', '').strip()[:80]
-    items = [e for e in ctx.exercises().all if (part == '전신' or e.part == part)
+    every = ctx.exercises().all
+    items = [(n, e) for n, e in enumerate(every, 1) if (part == '전신' or e.part == part)
              and (not q or q.casefold() in (e.name+' '+e.name_en).casefold())]
-    return render_template('catalog.html', items=items, part=part, parts=PART_OPTIONS, q=q, video_url=ctx.video_url, video_sample=ctx.video_is_sample, profile=ctx.users().get() or {})
+    return render_template('catalog.html', items=items, total=len(every), seen=discovered(), part=part,
+                           parts=PART_OPTIONS, q=q, profile=ctx.users().get() or {})
+
+
+def discovered() -> dict:
+    """운동 id → 해 본 횟수(세트를 1개 이상 한 기록 수). 도감의 '발견' 표시에 쓴다."""
+    seen = {}
+    for r in ctx.records().all():
+        for it in r.get('items', []):
+            if it.get('sets_done', 0) > 0:
+                seen[it.get('id')] = seen.get(it.get('id'), 0) + 1
+    return seen
+
+
+@bp.get('/exercises/<exercise_id>')
+def catalog_item(exercise_id):
+    every = ctx.exercises().all
+    no = next((n for n, e in enumerate(every, 1) if e.id == exercise_id), None)
+    if no is None:
+        abort(404)
+    ex = every[no - 1]
+    return render_template('catalog_item.html', ex=ex, no=no, total=len(every), times=discovered().get(ex.id, 0),
+                           alt=ctx.exercises().by_id.get(ex.alternative or ''),
+                           video_url=ctx.video_url, video_sample=ctx.video_is_sample, profile=ctx.users().get() or {})
 
 
 @bp.post('/exercises/preference')
@@ -63,4 +88,6 @@ def preference():
         if value=='favorite': favorites.add(exercise_id)
         if value=='avoid': avoided.add(exercise_id)
         ctx.users().save({**user,'favorites':sorted(favorites),'avoided':sorted(avoided)})
+    if request.form.get('back')=='item' and exercise_id in ctx.exercises().by_id:
+        return redirect(url_for('routine.catalog_item',exercise_id=exercise_id))
     return redirect(url_for('routine.catalog',part=request.form.get('part','전신'),q=request.form.get('q','')[:80]))

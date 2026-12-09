@@ -61,6 +61,7 @@ class AccountStore:
             CREATE INDEX IF NOT EXISTS battles_opponent ON battles(opponent);
             CREATE TABLE IF NOT EXISTS battle_queue(owner INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, exercise TEXT NOT NULL, joined REAL NOT NULL, seen REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS habit_checks(owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, day TEXT NOT NULL, quest TEXT NOT NULL, PRIMARY KEY(owner,day,quest));
             CREATE TABLE IF NOT EXISTS league_xp(owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, key TEXT NOT NULL, week TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp>=0), at REAL NOT NULL, PRIMARY KEY(owner,key));
             CREATE INDEX IF NOT EXISTS league_xp_week ON league_xp(week,owner);
             CREATE TABLE IF NOT EXISTS league_members(week TEXT NOT NULL, owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, tier INTEGER NOT NULL, grp INTEGER NOT NULL, PRIMARY KEY(week,owner));
@@ -186,7 +187,8 @@ class AccountStore:
                     'challenges':self._challenges(c,owner),'battles':self._battles(c,owner),'rating':self._rating(c,owner),
                     'ratings':{ex:self._rating(c,owner,ex) for ex in EXERCISES},
                     'league_xp':[dict(r) for r in c.execute('SELECT key,week,xp,at FROM league_xp WHERE owner=? ORDER BY at',(owner,))],
-                    'league_weeks':[dict(r) for r in c.execute('SELECT week,tier,grp FROM league_members WHERE owner=? ORDER BY week',(owner,))]}
+                    'league_weeks':[dict(r) for r in c.execute('SELECT week,tier,grp FROM league_members WHERE owner=? ORDER BY week',(owner,))],
+                    'habit_checks':sorted(self._checks(c,owner))}
 
     # ── 푸시업·스쿼트 내기 ─────────────────────────────────────────
     def _challenge_row(self,row):
@@ -213,7 +215,7 @@ class AccountStore:
     def _coins(self,c,owner,today,parts,now):
         from ..logic.game import quest_state
         _,spent,_=self.inventory(c,owner)
-        return quest_state(self.records(c,owner),today,parts)['earned']-spent+self._bets(c,owner,now)
+        return quest_state(self.records(c,owner),today,parts,self._checks(c,owner))['earned']-spent+self._bets(c,owner,now)
     def create_challenge(self,owner,exercise,stake,time_limit,today,parts):
         """코인을 걸고 내기를 만든다. 성공하면 (코드, None), 실패하면 (None, 이유)."""
         from ..logic.challenge import EXPIRE_SECONDS
@@ -455,11 +457,20 @@ class AccountStore:
         rows=list(c.execute('SELECT sku,price FROM purchases WHERE owner=?',(owner,)))
         equipped={r['slot']:r['sku'] for r in c.execute('SELECT slot,sku FROM equipment WHERE owner=?',(owner,))}
         return {r['sku'] for r in rows},sum(r['price'] for r in rows),equipped
+    def _checks(self,c,owner):
+        return [(r['day'],r['quest']) for r in c.execute('SELECT day,quest FROM habit_checks WHERE owner=?',(owner,))]
+    def check_habit(self,owner,day,quest):
+        """생활 퀘스트(식단·러닝) 오늘 완료 체크. 같은 날 두 번 눌러도 한 번만 센다."""
+        from ..logic.game import HABITS
+        if quest not in HABITS: return False
+        with self.db(True) as c:
+            c.execute('INSERT OR IGNORE INTO habit_checks VALUES(?,?,?)',(owner,day.isoformat(),quest))
+        return True
     def game(self,owner,today,parts):
         from ..logic.game import quest_state, growth
         with self.db() as c:
             c.execute('BEGIN')
-            q=quest_state(self.records(c,owner),today,parts)
+            q=quest_state(self.records(c,owner),today,parts,self._checks(c,owner))
             owned,spent,equipped=self.inventory(c,owner)
             bet=self._bets(c,owner,time.time())
         return dict(q,owned=owned,spent=spent,bet=bet,coins=q['earned']-spent+bet,equipped=equipped,
@@ -470,7 +481,7 @@ class AccountStore:
         if not item: return '존재하지 않는 아이템이에요.'
         with self.db(True) as c:
             owned,spent,_=self.inventory(c,owner)
-            q=quest_state(self.records(c,owner),today,parts)
+            q=quest_state(self.records(c,owner),today,parts,self._checks(c,owner))
             if sku in owned: return '이미 구매한 아이템이에요.'
             if q['xp']//200+1<item['level']: return '레벨 조건을 먼저 달성해 주세요.'
             if q['earned']-spent+self._bets(c,owner,time.time())<item['price']: return '코인이 부족해요.'

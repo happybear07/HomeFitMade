@@ -15,8 +15,8 @@ def record(day=TODAY,rid='r1',completed=True,minutes=4):
 
 def test_quest_unique_periods_and_future():
     result=quest_state([record(),record(rid='r2'),record(day=TODAY+timedelta(days=1)),record(day=TODAY-timedelta(days=1),completed=False)],TODAY,PARTS)
-    assert result['xp']==50 and result['earned']==35
-    assert all(q['done'] for q in result['daily'])
+    assert result['xp']==50 and result['earned']==10          # 루틴 마무리만 기록으로 자동 완료
+    assert [q['id'] for q in result['daily'] if q['done']]==['start']
     assert not result['weekly'][0]['done']
 
 def test_quest_uses_performed_sets():
@@ -26,9 +26,23 @@ def test_quest_uses_performed_sets():
 def test_quest_weekly_reward_once():
     sun=date(2026,12,13)
     r=[record(TODAY+timedelta(days=i),str(i)) for i in range(3)]
-    assert quest_state(r,sun,PARTS)['earned']==135
-    assert quest_state(r,sun+timedelta(days=1),PARTS)['earned']==135
+    assert quest_state(r,sun,PARTS)['earned']==60                # 3일 × 10 + 주간 30
+    assert quest_state(r,sun+timedelta(days=1),PARTS)['earned']==60
     assert not quest_state(r,sun+timedelta(days=1),PARTS)['weekly'][0]['done']
+
+def test_habit_checks_diet_and_run():
+    # 식단·러닝은 직접 체크: 하루 한 번만, 미래 날짜·모르는 퀘스트는 무시
+    checks=[(TODAY,'diet'),(TODAY.isoformat(),'run'),(TODAY,'diet'),(TODAY+timedelta(days=1),'run'),(TODAY,'move')]
+    result=quest_state([record()],TODAY,PARTS,checks)
+    assert all(q['done'] for q in result['daily']) and result['earned']==35
+    assert quest_state([],TODAY,PARTS,[(TODAY,'run')])['earned']==15 and quest_state([],TODAY,PARTS,[(TODAY,'run')])['xp']==0
+
+def test_store_habit_check_once(tmp_path):
+    s=AccountStore(tmp_path); a=s.register('alpha',PW,True)
+    assert s.game(a,TODAY,PARTS)['coins']==0
+    assert s.check_habit(a,TODAY,'run') and s.check_habit(a,TODAY,'run')    # 두 번 눌러도 한 번
+    assert not s.check_habit(a,TODAY,'balance')                             # 모르는 퀘스트
+    assert s.game(a,TODAY,PARTS)['coins']==15 and s.export(a)['habit_checks']==[(TODAY.isoformat(),'run')]
 
 def test_growth_changes_each_level_then_caps():
     for n in range(1,20):
@@ -74,7 +88,7 @@ def test_record_idempotence(tmp_path):
 
 def test_shop_purchase_atomic_equip_delete(tmp_path):
     s=AccountStore(tmp_path);a=s.register('alpha',PW);b=s.register('beta',PW)
-    s.record_repo(a).append(record())
+    s.record_repo(a).append(record()); s.check_habit(a,TODAY,'diet'); s.check_habit(a,TODAY,'run')
     assert s.game(a,TODAY,PARTS)['coins']==35
     assert s.buy(b,'mint_band',TODAY,PARTS) is not None
     assert s.equip(b,'mint_band') is not None

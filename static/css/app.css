@@ -303,3 +303,83 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .rt-amount { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
 .rt-amount strong { font-size: 20px; font-weight: 800; color: var(--accent-text); letter-spacing: -0.02em; }
 .rt-amount span { font-size: 12px; font-weight: 600; color: var(--text-sub); }
+
+/* 홈: 대결·랭크 아이콘 바로가기 (v1.6.1) */
+.quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 14px 6px 12px; margin: 12px 20px 0; }
+.quick-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
+.quick-ico { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; transition: transform .15s ease; }
+.quick-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.quick-ico svg path[d^="M13 2"] { fill: currentColor; fill-opacity: .18; }
+.quick-emblem { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.quick-emblem img { width: 46px; height: 46px; object-fit: contain; }
+.quick-emblem .tier-badge { display: block; }
+.quick-lbl { font-size: 12px; font-weight: 700; color: var(--text-sub); }
+.quick-item:active .quick-ico { transform: scale(.94); }
+
+/* 퀘스트: 이모지 아이콘 + 직접 체크 버튼 (v1.6.1) */
+.qx { grid-template-columns: 40px 1fr auto; }
+.qx-ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; background: var(--bg); }
+.qx.is-done .qx-ico { background: #D8F7EE; }
+.qx.is-done strong { color: var(--text-sub); }
+.qx form { margin: 0; }
+.qx-btn { border: 0; border-radius: 999px; padding: 7px 12px; background: var(--accent, #4DFFCF); color: #111; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.qx-btn:active { transform: scale(.95); }
+
+/* 운동 도감: 정사각형 칸 격자 (v1.6.1) */
+.dex-title { display: grid; gap: 10px; }
+.dex-progress { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.dex-count { font-size: 13px; font-weight: 700; color: var(--text-sub); }
+.dex-count b { color: var(--text); font-size: 16px; }
+.dex-bar { height: 8px; border-radius: 99px; background: #E3DEDC; overflow: hidden; }
+.dex-bar i { display: block; height: 100%; border-radius: inherit; background: #32B291; }
+.dex-filter { margin: 14px 20px 0; display: grid; gap: 10px; }
+.dex-parts { display: flex; gap: 6px; }
+.dex-part { flex: 1; text-align: center; padding: 8px 0; border-radius: 999px; background: #fff; color: var(--text-sub);
+            font-size: 13px; font-weight: 800; text-decoration: none; box-shadow: inset 0 0 0 1px var(--line); }
+.dex-part.is-on { background: var(--tone, #111); color: #fff; box-shadow: none; }
+.dex-search { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.dex-search svg { fill: none; stroke: var(--text-sub); stroke-width: 2; stroke-linecap: round; flex: none; }
+.dex-search input { flex: 1; min-width: 0; border: 0; background: none; padding: 12px 0; font: inherit; font-size: 14px; outline: none; }
+.dex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 20px 0; }
+.dex-cell { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; display: grid; place-items: center;
+            background: #E9E5E3; text-decoration: none; color: var(--text); transition: transform .15s ease; }
+.dex-cell img { width: 86%; height: 86%; object-fit: contain; margin-top: -10%;
+                /* 그림 바탕이 불투명해서: 흑백→대비로 바탕은 흰색, 사람은 검정으로 만든 뒤 곱하기로 칸 색에 옅게 얹는다 */
+                filter: grayscale(1) brightness(.85) contrast(6); mix-blend-mode: multiply; opacity: .2; }
+.dex-cell.is-seen { background: var(--tone-bg); }
+.dex-cell.is-seen img { filter: none; mix-blend-mode: normal; opacity: 1; }
+.dex-cell:active { transform: scale(.96); }
+.dex-no { position: absolute; top: 7px; left: 9px; font-size: 10px; font-weight: 800; color: var(--text-sub); letter-spacing: .02em; }
+.dex-cell.is-seen .dex-no { color: var(--tone); }
+.dex-fav { position: absolute; top: 5px; right: 8px; font-size: 13px; color: #E0A526; }
+.dex-name { position: absolute; left: 6px; right: 6px; bottom: 7px; text-align: center; font-size: 11.5px; font-weight: 800; line-height: 1.2;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-sub); }
+.dex-cell.is-seen .dex-name { color: var(--tone); }
+.dex-empty { grid-column: 1 / -1; text-align: center; color: var(--text-sub); padding: 30px 0; }
+.dex-hint { margin: 12px 20px 0; text-align: center; }
+/* 도감 상세 */
+.dexd { margin: 0 20px; display: grid; gap: 12px; }
+.dexd-art { position: relative; aspect-ratio: 1; max-width: 280px; width: 100%; justify-self: center; border-radius: 32px; background: #E9E5E3; display: grid; place-items: center; }
+.dexd-art.is-seen { background: var(--tone-bg); }
+.dexd-art img { width: 88%; height: 88%; object-fit: contain; }
+.dexd-art .dex-no { top: 14px; left: 18px; font-size: 13px; color: var(--tone); }
+.dexd-name { margin: 4px 0 0; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+.dexd-en { margin: -10px 0 0; text-align: center; font-size: 13px; color: var(--text-sub); }
+.dexd-types { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.dexd-type { padding: 5px 14px; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 800; }
+.dexd-type-sub { background: #fff; color: var(--text-sub); box-shadow: inset 0 0 0 1px var(--line); }
+.dexd-type-seen { background: var(--tone-bg); color: var(--tone); }
+.dexd-stats { margin: 0; padding: 6px 16px; display: grid; grid-template-columns: 1fr 1fr; }
+.dexd-stats div { padding: 10px 0; display: grid; gap: 2px; }
+.dexd-stats dt { font-size: 12px; color: var(--text-sub); font-weight: 700; }
+.dexd-stats dd { margin: 0; font-size: 15px; font-weight: 800; }
+.dexd-stars { color: #E0A526; letter-spacing: 1px; }
+.dexd-stars i { font-style: normal; color: #DDD6D3; }
+.dexd-demo { margin: 0; padding: 0; overflow: hidden; }
+.dexd-demo > p { padding: 14px 16px; margin: 0; }
+.dexd-text { margin: 0; padding: 16px; display: grid; gap: 6px; }
+.dexd-text h2 { margin: 6px 0 0; font-size: 15px; font-weight: 800; }
+.dexd-text h2:first-child { margin-top: 0; }
+.dexd-text p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-sub); }
+.dexd-text a { color: var(--tone); font-weight: 800; }
+.hf-mini.is-on { background: var(--tone, #1c7460); color: #fff; }

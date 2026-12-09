@@ -43,6 +43,7 @@ class MongoAccountStore:
         d.workouts.create_index([("owner", ASCENDING), ("seq", ASCENDING)])
         d.purchases.create_index([("owner", ASCENDING), ("sku", ASCENDING)], unique=True)
         d.equipment.create_index([("owner", ASCENDING), ("slot", ASCENDING)], unique=True)
+        d.habit_checks.create_index([("owner", ASCENDING), ("day", ASCENDING), ("quest", ASCENDING)], unique=True)
         d.auth_sessions.create_index("expires", expireAfterSeconds=0)
         d.auth_sessions.create_index("owner")
         d.login_limits.create_index("until", expireAfterSeconds=0)
@@ -176,7 +177,7 @@ class MongoAccountStore:
         doc = self.db_.accounts.find_one({"_id": owner}, {"username": 1})
         for name in ("profiles", "battle_queue"):
             self.db_[name].delete_many({"_id": owner})
-        for name in ("workouts", "purchases", "equipment", "auth_sessions", "ratings", "league_xp", "league_members"):
+        for name in ("workouts", "purchases", "equipment", "auth_sessions", "ratings", "league_xp", "league_members", "habit_checks"):
             self.db_[name].delete_many({"owner": owner})
         if doc:
             self.db_.login_limits.delete_one({"_id": doc["username"]})
@@ -192,6 +193,18 @@ class MongoAccountStore:
     def records_of(self, owner):
         return [self.open(d["payload"]) for d in self.db_.workouts.find({"owner": owner}).sort("seq", ASCENDING)]
 
+    def checks_of(self, owner):
+        return [(d["day"], d["quest"]) for d in self.db_.habit_checks.find({"owner": owner})]
+
+    def check_habit(self, owner, day, quest):
+        """생활 퀘스트(식단·러닝) 오늘 완료 체크. 같은 날 두 번 눌러도 한 번만 센다."""
+        from ..logic.game import HABITS
+        if quest not in HABITS:
+            return False
+        self.db_.habit_checks.update_one({"owner": owner, "day": day.isoformat(), "quest": quest},
+                                         {"$setOnInsert": {"owner": owner, "day": day.isoformat(), "quest": quest}}, upsert=True)
+        return True
+
     def inventory_of(self, owner):
         rows = list(self.db_.purchases.find({"owner": owner}))
         equipped = {d["slot"]: d["sku"] for d in self.db_.equipment.find({"owner": owner})}
@@ -205,11 +218,11 @@ class MongoAccountStore:
     def _coins(self, owner, today, parts, now):
         from ..logic.game import quest_state
         _, spent, _ = self.inventory_of(owner)
-        return quest_state(self.records_of(owner), today, parts)["earned"] - spent + self._bets(owner, now)
+        return quest_state(self.records_of(owner), today, parts, self.checks_of(owner))["earned"] - spent + self._bets(owner, now)
 
     def game(self, owner, today, parts):
         from ..logic.game import growth, quest_state
-        q = quest_state(self.records_of(owner), today, parts)
+        q = quest_state(self.records_of(owner), today, parts, self.checks_of(owner))
         owned, spent, equipped = self.inventory_of(owner)
         bet = self._bets(owner, time.time())
         return dict(q, owned=owned, spent=spent, bet=bet, coins=q["earned"] - spent + bet, equipped=equipped,
@@ -223,7 +236,7 @@ class MongoAccountStore:
         owned, _, _ = self.inventory_of(owner)
         if sku in owned:
             return "이미 구매한 아이템이에요."
-        q = quest_state(self.records_of(owner), today, parts)
+        q = quest_state(self.records_of(owner), today, parts, self.checks_of(owner))
         if q["xp"] // 200 + 1 < item["level"]:
             return "레벨 조건을 먼저 달성해 주세요."
         if self._coins(owner, today, parts, time.time()) < item["price"]:
@@ -261,7 +274,8 @@ class MongoAccountStore:
                 "league_xp": [{k: (_ts(d[k]) if k == "at" else d[k]) for k in ("key", "week", "xp", "at")}
                               for d in self.db_.league_xp.find({"owner": owner}).sort("at", ASCENDING)],
                 "league_weeks": [{k: d[k] for k in ("week", "tier", "grp")}
-                                 for d in self.db_.league_members.find({"owner": owner}).sort("week", ASCENDING)]}
+                                 for d in self.db_.league_members.find({"owner": owner}).sort("week", ASCENDING)],
+                "habit_checks": sorted(self.checks_of(owner))}
 
     # ── 내기 ───────────────────────────────────────────────
     def _names(self, ids):

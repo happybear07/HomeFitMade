@@ -40,7 +40,9 @@ def test_all_excluded(exercises):
 
 def test_catalog_and_goal(user_client):
     page = user_client.get('/exercises').get_data(as_text=True)
-    assert '26개' in page
+    assert '0</b> / 26 발견' in page and page.count('class="dex-cell"') == 26     # 도감: 26칸, 아직 발견 0
+    assert '하체' in user_client.get('/exercises/glute_bridge').get_data(as_text=True)
+    assert user_client.get('/exercises/nope').status_code == 404
     assert '핏이와 함께 성장하기' in user_client.get('/').get_data(as_text=True)
     user_client.post('/setup',data={'height':'175','weight':'70','level':'중급','weekly_goal':'4'})
     assert '0 / 4일' in user_client.get('/').get_data(as_text=True)

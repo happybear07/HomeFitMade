@@ -9,6 +9,7 @@ from ..logic.recommend import estimate_minutes
 from .routine import current_routine
 from ..logic.motivation import motivation
 from ..logic import league as league_rules
+from ..logic import battle as battle_rules
 from ..logic import mascot as mascots
 from ..logic.streak import MOOD, STAGES, gap_days, gap_stage, goal_left, streak_days, week_marks
 
@@ -65,14 +66,17 @@ def index():
     routine = current_routine(user, "전신")
     # 주간 리그 카드: 지금 티어와 이번 주 XP (계정 저장소가 없는 예전 테스트 모드에서는 숨김)
     store, account = current_app.extensions.get("homefit_accounts"), g.get("account")
-    league = None
+    league = rank = None
     if store is not None and account and not current_app.config.get("LEGACY_TEST_MODE"):
         data = store.league(account["id"])
         league = dict(tier=league_rules.tier_info(data["tier"]), xp=data["xp"], joined=data["joined"])
+        # 대결 종합 랭크 엠블럼: 배치 판을 마친 종목이 있어야 등급, 없으면 배치 중(?)
+        placed = any(battle_rules.counted(store.rating(account["id"], key)) for key in battle_rules.EXERCISES)
+        rank = battle_rules.grade(store.rating(account["id"])["rating"], placed)
     return render_template(
         "home.html", stage=stage, mood=MOOD[stage], gap=gap, streak=streak,
         has_records=bool(records), done_today=any(d == today and m == "done" for d, m in week_marks(records, today)),
         week=week_marks(records, today), today=today, user=user,
         coach=motivation(records, today, user.get('weekly_goal', 3)),
-        routine=routine, minutes=estimate_minutes(routine.items), by_id=ctx.exercises().by_id, league=league,
+        routine=routine, minutes=estimate_minutes(routine.items), by_id=ctx.exercises().by_id, league=league, rank=rank,
     )
