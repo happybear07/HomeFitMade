@@ -10,8 +10,6 @@ BOSSES = (
     ('fire', '불꽃의 마왕', '전신', 420, '불꽃의 용사'),
 )
 EPOCH = date(2026, 12, 7)
-DAILY_CAP = 150
-PART_CAP = 60
 REWARD = 60
 XP_REWARD = 100
 CAMERA_IDS = {'pushup':'push_up','knee_pushup':'knee_push_up','squat':'bodyweight_squat',
@@ -46,7 +44,7 @@ def _daily(records, today, parts):
     days = defaultdict(lambda: {'sets':defaultdict(int),'camera':False})
     seen = set()
     for r in records:
-        if not r.get('boss_eligible') or not r.get('completed'):
+        if not r.get('boss_eligible') or not (r.get('completed') or r.get('boss_live')):
             continue
         try: day = date.fromisoformat(r['date'])
         except (ValueError,TypeError,KeyError): continue
@@ -60,7 +58,7 @@ def _daily(records, today, parts):
             planned = item.get('sets_planned',0)
             if part not in PARTS or type(n) is not int or type(planned) is not int or n<=0 or planned<=0:
                 continue
-            if item.get('skipped'): continue
+            if item.get('skipped') and not r.get('boss_live'): continue
             days[day]['sets'][part] += min(n,planned,3)
             if item.get('id') in r.get('boss_camera_ids',[]): days[day]['camera']=True
     return days
@@ -68,10 +66,10 @@ def _daily(records, today, parts):
 
 def _damage(day, data):
     weak = boss_for(day)['weak']
-    per = {p:min(PART_CAP, n*(15 if p==weak else 10)) for p,n in data['sets'].items() if n>0}
+    per = {p:n*(15 if p==weak else 10) for p,n in data['sets'].items() if n>0}
     combo = (30 if weak=='전신' else 20) if len(per)==3 else 10 if len(per)==2 else 0
     critical = 15 if data['camera'] and per else 0
-    return dict(damage=min(DAILY_CAP,sum(per.values())+combo+critical),parts=per,combo=combo,critical=critical)
+    return dict(damage=sum(per.values())+combo+critical,parts=per,combo=combo,critical=critical)
 
 
 def raid_state(records, today, parts):
@@ -90,5 +88,5 @@ def raid_state(records, today, parts):
     return dict(boss=boss,remaining=max(0,boss['hp']-raw),damage=min(raw,boss['hp']),
                 defeated=raw>=boss['hp'],daily=daily,today_damage=daily[today.weekday()]['damage'],
                 wins=len(defeated),earned=len(defeated)*REWARD,xp=len(defeated)*XP_REWARD,
-                reward=REWARD,xp_reward=XP_REWARD,cap=DAILY_CAP,
+                reward=REWARD,xp_reward=XP_REWARD,chart_max=max([boss['hp'], *[d['damage'] for d in daily]]),
                 titles=sorted({boss_for(w)['title'] for w in defeated}))

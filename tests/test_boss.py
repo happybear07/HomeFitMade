@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from homefit.logic.boss import raid_state, boss_for, camera_bonus_ids, DAILY_CAP, REWARD, XP_REWARD
+from homefit.logic.boss import raid_state, boss_for, camera_bonus_ids, REWARD, XP_REWARD
 from homefit.logic.game import quest_state
 
 MON = date(2026,12,7)
@@ -18,14 +18,14 @@ def test_weakness_and_combo():
     assert state['remaining']==305
 
 
-def test_caps_and_duplicates():
+def test_unlimited_damage_and_duplicates():
     one=rec(MON,'a')
     state=raid_state([one,one],MON,PARTS)
     assert state['today_damage']==125
     state=raid_state([rec(MON,str(i)) for i in range(20)],MON,PARTS)
-    assert state['today_damage']==DAILY_CAP
-    assert state['daily'][0]['parts']=={'상체':60,'하체':60,'코어':60}
-    assert not state['defeated']
+    assert state['today_damage']==2120
+    assert state['daily'][0]['parts']=={'상체':600,'하체':900,'코어':600}
+    assert state['defeated'] and state['earned']==REWARD
 
 
 def test_rewards_stable_and_weekly_reset():

@@ -95,6 +95,7 @@ function setup(root) {
   const modelUrl = root.dataset.modelUrl || MODEL_URLS[pickModel()];
   const locked = root.dataset.lockExercise === '1'; // 챌린지면 운동 종류 고정
   const cameraCoach = root.dataset.cameraCoach === '1';
+  const raidGoal = Math.max(0, Number(root.dataset.raidGoal) || 0);
   const ghostActive = cameraCoach && root.dataset.ghost === '1';
   const ghostTrace = JSON.parse(root.dataset.ghostTrace || '[]');
   let trace = [];
@@ -209,7 +210,8 @@ function setup(root) {
 
   // ---------- 시작 ----------
   async function start(kind, file) {
-    if (running || busy || (cameraCoach && kind !== 'camera')) return;
+    if (running || busy || ((cameraCoach || raidGoal) && kind !== 'camera')) return;
+    if (raidGoal) emit('raid:reset', {});
     busy = true;
     setControls();
     el.saveBtn.disabled = true;
@@ -367,6 +369,10 @@ function setup(root) {
 
     const countTs = source === 'file' ? ts : performance.now() - countStartPerf;
     const state = counter.update(landmarks, countTs);
+    if (raidGoal) {
+      emit('raid:progress', {goodReps: state.goodReps});
+      if (state.goodReps >= raidGoal) { renderReadouts(state, elapsed); stop('goal'); return; }
+    }
     if (cameraCoach) {
       capture(trace, state.goodReps, elapsed * 1000);
       currentGood = state.goodReps;
@@ -581,6 +587,7 @@ function setup(root) {
       // 위치 확인·카운트다운 중에 멈추면 결과가 없다
       mode = 'idle';
       emit('pose:cancel', {});
+      if (raidGoal) emit('raid:reset', {});
       releaseMedia();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, el.canvas.width, el.canvas.height);
@@ -590,7 +597,7 @@ function setup(root) {
       setControls();
       return;
     }
-    const duration = Math.round(Math.min(elapsedSec(), timeLimit > 0 ? timeLimit : Infinity));
+    const duration = (raidGoal ? Math.ceil : Math.round)(Math.min(elapsedSec(), timeLimit > 0 ? timeLimit : Infinity));
     mode = 'idle';
     const usedSource = source;
     releaseMedia();
@@ -619,6 +626,16 @@ function setup(root) {
       // 대결 결과는 match.js가 서버로 보낸다(폼 저장 버튼 없음)
       emit('pose:result', { ...s, durationSec: duration, source: usedSource });
       setStatus(MSG.done[reason] || MSG.done.user);
+    } else if (raidGoal) {
+      if (reason === 'goal' && s.goodReps === raidGoal) {
+        setStatus('목표 달성! 필살기 발동!');
+        el.saveBtn.disabled = false;
+        emit('raid:goal', {});
+      } else {
+        emit('raid:reset', {});
+        setStatus('세트를 중단했어요. 미완료 피해는 저장되지 않아요.');
+        el.saveBtn.disabled = true;
+      }
     } else if (cameraCoach && reason !== 'timeout') {
       setStatus('측정을 중단했어요. 결과는 저장되지 않아요.');
       el.saveBtn.disabled = true;
