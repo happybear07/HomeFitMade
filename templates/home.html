@@ -30,7 +30,6 @@
     {% elif stage == 'g0' and not has_records %}
       <span class="eyebrow">반가워요</span>
       <h1><span class="accent">첫 운동</span><span>시작해 볼까요?</span></h1>
-      <p>아래 재생 버튼을 누르면 오늘의 루틴이 나와요</p>
     {% else %}
       <span class="eyebrow">마지막 운동 후</span>
       <h1><span style="color: {{ '#B42318' if stage == 'g2' else ('#111111' if stage == 'g3' else '#1C7460') }}">{{ gap }}일째</span><span>쉬는 중</span></h1>

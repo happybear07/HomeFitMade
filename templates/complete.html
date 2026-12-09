@@ -19,7 +19,7 @@
 <section class="card" style="margin:12px 20px;padding:16px;display:grid;gap:8px">
   <strong>핏이 성장 · Lv. {{ coach.level }} · {{ coach.xp }} XP</strong>
   <p>이번 주 목표 {{ coach.weekly }} / {{ coach.goal }}일</p>
-  <progress value="{{ coach.percent }}" max="100" aria-label="주간 목표 달성률" style="width:100%;accent-color:#1C7460"></progress>
+  {% from "macros.html" import bar %}{{ bar(coach.percent, 100, '주간 목표 달성률') }}
   <p class="small">완료 날짜당 50 XP · 같은 날 여러 번 운동해도 중복 지급하지 않아요.</p>
 </section>
 {% if game %}<section class="card hf-panel"><strong>퀘스트 보상 자동 반영 · {{ game.coins }} C</strong>

@@ -1,14 +1,14 @@
-<section class="section" aria-label="핏이 성장과 퀘스트">
+{% from "macros.html" import bar, quest_check %}<section class="section" aria-label="핏이 성장과 퀘스트">
   <div class="section-head"><h2>나의 핏이</h2><a class="more" href="{{ url_for('game.shop') }}">상점 · {{ game.coins }} C</a></div>
   <div class="card hf-fit-panel hf-panel" style="margin:0">
     {% with grow=game.growth, colors=equipped_colors %}{% include 'fit_growth.html' %}{% endwith %}
-    <div><h2>Lv. {{ game.growth.level }}</h2><strong>{{ game.growth.title }}</strong><p class="small">{{ game.xp }} XP · {{ game.coins }} C</p><progress value="{{ game.xp%200 }}" max="200" aria-label="성장 경험치"></progress><p class="small">다음 레벨까지 {{ 200-game.xp%200 }} XP</p></div>
+    <div><h2>Lv. {{ game.growth.level }}</h2><strong>{{ game.growth.title }}</strong><p class="small">{{ game.xp }} XP · {{ game.coins }} C</p>{{ bar(game.xp % 200, 200, '성장 경험치', thin=true) }}<p class="small">다음 레벨까지 {{ 200-game.xp%200 }} XP</p></div>
   </div>
   <div class="card hf-panel" style="margin:12px 0 0">
     <h2>오늘의 퀘스트</h2>
-    {% for q in game.daily %}<div class="hf-quest"><span>{{ '✓' if q.done else '○' }}</span><div><strong>{{ q.name }}</strong><progress max="{{ q.target }}" value="{{ q.progress }}" aria-label="{{ q.name }}"></progress><span class="small">{{ q.progress }}/{{ q.target }}</span></div><span class="chip {{ 'chip-mint' if q.done else 'chip-white' }}">{{ '+' if q.done else '' }}{{ q.coins }} C</span></div>{% endfor %}
+    {% for q in game.daily %}<div class="hf-quest">{{ quest_check(q.progress, q.target, q.done) }}<div><strong>{{ q.name }}</strong>{{ bar(q.progress, q.target, q.name, thin=true) }}<span class="small">{{ q.progress }}/{{ q.target }}</span></div><span class="chip {{ 'chip-mint' if q.done else 'chip-white' }}">{{ '+' if q.done else '' }}{{ q.coins }} C</span></div>{% endfor %}
     <h2>주간 퀘스트</h2>
-    {% for q in game.weekly %}<div class="hf-quest"><span>{{ '✓' if q.done else '○' }}</span><div><strong>{{ q.name }}</strong><progress max="{{ q.target }}" value="{{ q.progress }}" aria-label="{{ q.name }}"></progress><span class="small">{{ q.progress }}/{{ q.target }}</span></div><span class="chip {{ 'chip-mint' if q.done else 'chip-white' }}">{{ q.coins }} C</span></div>{% endfor %}
+    {% for q in game.weekly %}<div class="hf-quest">{{ quest_check(q.progress, q.target, q.done) }}<div><strong>{{ q.name }}</strong>{{ bar(q.progress, q.target, q.name, thin=true) }}<span class="small">{{ q.progress }}/{{ q.target }}</span></div><span class="chip {{ 'chip-mint' if q.done else 'chip-white' }}">{{ q.coins }} C</span></div>{% endfor %}
     <p class="small">보상은 기록을 기준으로 자동 계산해요. 휴식일에는 코인이나 레벨이 깎이지 않아요. 통증이 있으면 미션보다 휴식을 우선하세요.</p>
   </div>
 </section>

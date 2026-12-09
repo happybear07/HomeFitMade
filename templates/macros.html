@@ -58,3 +58,21 @@
   {%- endfor %}
 </div>
 {%- endmacro %}
+
+
+{# 깔끔한 진행 막대(v1.3.1). 기본 <progress> 대신 둥근 막대를 그리고, 화면 읽기 프로그램에는 progressbar로 알린다. #}
+{% macro bar(value, max=100, label='', thin=false) -%}
+{%- set pct = ([[(value / max * 100) if max else 0, 0] | max, 100] | min) | round(1) -%}
+<div class="hf-bar{{ ' hf-bar-thin' if thin }}" role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="{{ max }}" aria-valuenow="{{ [value, max] | min }}"><span style="width: {{ pct }}%"></span></div>
+{%- endmacro %}
+
+{# 퀘스트 체크 표시(v1.3.1): 진행한 만큼 테두리 원과 체크 표시가 그려지고, 다 하면 원이 꽉 찬다. #}
+{% macro quest_check(progress, target, done) -%}
+{%- set pct = 100 if done else ([[(progress / target * 100) if target else 0, 0] | max, 100] | min) | round(1) -%}
+<svg class="hf-check{{ ' is-done' if done }}" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+  <circle class="hf-check-bg" cx="14" cy="14" r="12"/>
+  <circle class="hf-check-ring" cx="14" cy="14" r="12" pathLength="100" stroke-dasharray="{{ pct }} 100" transform="rotate(-90 14 14)"/>
+  <path class="hf-check-track" d="M8.5 14.5l3.6 3.6 7.4-7.6"/>
+  <path class="hf-check-mark" d="M8.5 14.5l3.6 3.6 7.4-7.6" pathLength="100" stroke-dasharray="{{ pct }} 100"/>
+</svg>
+{%- endmacro %}
