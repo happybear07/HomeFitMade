@@ -29,10 +29,11 @@
 <a class="icon-btn" href="{{ href }}" aria-label="{{ label }}">{{ icon('back') }}</a>
 {%- endmacro %}
 
-{# 운동 행의 왼쪽 썸네일: 부위 색 + 재생 점(시범 영상 자리) #}
-{% macro thumb(part, small=false) -%}
+{# 운동 행의 왼쪽 썸네일: 운동 그림(v1.5.0)이 있으면 그 그림, 없으면 부위 색 + 아령/재생 점 #}
+{% macro thumb(part, small=false, ex_id=none) -%}
 <span class="thumb {{ 'thumb-sm' if small }}" style="background: {{ part | part_bg }}">
-  {%- if small %}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ part | part_fg }}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"></path></svg>
+  {%- if ex_id and ex_id in EXERCISE_IMAGES %}<img class="thumb-img" src="{{ url_for('static', filename='img/exercise/' ~ ex_id ~ '.webp') }}" alt="" loading="lazy">
+  {%- elif small %}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ part | part_fg }}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"></path></svg>
   {%- else %}<span class="dot">{{ play(12, part | part_fg) }}</span>{% endif -%}
 </span>
 {%- endmacro %}

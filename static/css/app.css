@@ -41,7 +41,7 @@ body.stage-g3 .app { filter: grayscale(1); }
 /* 알약형 선택 */
 .seg { padding: 4px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-soft); display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
 .seg a, .seg label { height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 14px; color: var(--text-sub); font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; position: relative; }
-.seg .is-on, .seg label:has(input:checked) { background: var(--text); color: #FFFFFF; font-weight: 700; }
+.seg .is-on, .seg label:has(input:checked) { background: var(--selected); color: #FFFFFF; font-weight: 700; }  /* v1.5.0: 검정 대신 진한 틸 */
 .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .seg label:has(input:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 
@@ -109,7 +109,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .week .d { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .week .lbl { font-size: 12px; font-weight: 500; color: rgba(17, 17, 17, .72); }
 .day { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500; }
-.day.done { background: #111111; color: var(--cta); font-weight: 700; }
+.day.done { background: var(--selected); color: #FFFFFF; font-weight: 700; }
 .day.stopped { border: 1.5px dashed rgba(17, 17, 17, .5); }
 .day.today { background: #FFFFFF; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
 .day.later, .day.empty { color: rgba(17, 17, 17, .55); }
@@ -201,7 +201,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .cell { width: 38px; height: 38px; margin: 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 14px; }
 .cell.done { background: var(--mint-soft); color: var(--accent-text); font-weight: 800; }
 .cell.stopped { border: 1.5px dashed #8A8381; color: var(--text-body); }
-.cell.today { background: #111111; color: #FFFFFF; font-weight: 800; box-shadow: 0 6px 14px rgba(17, 17, 17, .25); }
+.cell.today { background: var(--selected); color: #FFFFFF; font-weight: 800; box-shadow: 0 6px 14px rgba(28, 116, 96, .25); }
 .cell.later { color: #8A8381; }
 .legend { display: flex; gap: 16px; justify-content: center; margin-top: 12px; font-size: 12px; color: var(--text-sub); }
 .legend span { display: flex; align-items: center; gap: 6px; }
@@ -260,3 +260,46 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .hf-check.is-done .hf-check-bg { fill: var(--brand) !important; stroke: var(--brand); }
 .hf-check.is-done .hf-check-mark { stroke: #fff; }
 .hf-check.is-done .hf-check-track { stroke: transparent; }
+
+/* 오늘의 루틴 (v1.5.0): 홈 화면과 같은 카드 스타일 */
+.rt-hero { margin: 4px 20px 0; padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rt-hero-txt { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rt-hero-eyebrow { font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.03em; }
+.rt-hero-time { font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.03em; color: var(--accent-text); margin-top: -6px; }
+.rt-hero .chips { margin-top: 4px; }
+.rt-hero-art { flex: none; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; position: relative; background: #1E2A44; }
+.rt-hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.section-head .small { color: var(--text-sub); }
+.rt-dose { flex: none; padding: 6px 10px; border-radius: 999px; background: var(--mint-soft); color: var(--accent-text); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.rt-empty { margin: 10px 0 0; padding: 16px; font-size: 14px; }
+.rt-options { padding: 0; }
+.rt-options summary { list-style: none; display: flex; flex-direction: column; gap: 4px; padding: 16px; cursor: pointer; position: relative; }
+.rt-options summary::-webkit-details-marker { display: none; }
+.rt-options summary::after { content: ''; position: absolute; right: 18px; top: 22px; width: 8px; height: 8px; border-right: 2px solid var(--text-sub); border-bottom: 2px solid var(--text-sub); transform: rotate(45deg); transition: transform .2s; }
+.rt-options[open] summary::after { transform: rotate(-135deg); top: 26px; }
+.rt-options summary:focus-visible { outline: 3px solid var(--accent-text); outline-offset: -3px; border-radius: var(--radius-card); }
+.rt-options-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+.rt-form { display: grid; gap: 16px; padding: 0 16px 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.rt-form fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rt-form legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--text-sub); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills label { position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px; background: var(--bg); color: var(--text-body); font-size: 14px; font-weight: 600; cursor: pointer; }
+.pills input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pills label:has(input:checked) { background: var(--selected); color: #fff; font-weight: 700; }
+.pills label:has(input:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.thumb { overflow: hidden; }
+.thumb-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* 루틴 운동 카드 (v1.5.0) */
+.rt-cards { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.rt-card { display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 22px; }
+.rt-art { flex: none; width: 76px; height: 76px; border-radius: 18px; overflow: hidden; }
+.rt-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.rt-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; word-break: keep-all; }
+.rt-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.rt-tag { padding: 3px 9px; border-radius: 999px; background: var(--bg); color: var(--text-sub); font-size: 12px; font-weight: 700; }
+.rt-tag-warn { background: var(--danger-soft); color: var(--danger); }
+.rt-amount { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.rt-amount strong { font-size: 20px; font-weight: 800; color: var(--accent-text); letter-spacing: -0.02em; }
+.rt-amount span { font-size: 12px; font-weight: 600; color: var(--text-sub); }

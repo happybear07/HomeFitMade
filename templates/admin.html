@@ -39,7 +39,7 @@
   <ul class="card list">
     {% for e, ok in rows %}
     <li class="ex-row">
-      {{ thumb(e.part, small=true) }}
+      {{ thumb(e.part, small=true, ex_id=e.id) }}
       <div class="grow" style="gap: 1px">
         <span style="font-size: 15px; font-weight: 700">{{ e.name }}</span>
         <span class="small">{{ e.part }} · {{ e.level }}</span>

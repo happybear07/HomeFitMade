@@ -10,6 +10,7 @@
   --cta: #4DFFCF;         /* 네온 민트: 주요 버튼, 재생 버튼 */
   --mint: #4BE1BB;
   --accent-text: #1C7460; /* 진한 틸: 강조 숫자, 링크 */
+  --selected: #1C7460;    /* 선택된 탭·버튼 배경(흰 글자 5.9:1). v1.5.0에서 검정 대신 */
   --mint-soft: #D8F7EE;
   --clay: #D1A08A;
   --line: #E8E2E0;

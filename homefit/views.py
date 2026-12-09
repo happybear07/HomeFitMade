@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 from flask import Flask
 
@@ -9,7 +10,7 @@ DOW = "월화수목금토일"
 PART_TONE = {          # (배경, 아이콘·글자)
     "상체": ("#F6E9E3", "#A8735C"),
     "하체": ("#D8F7EE", "#1C7460"),
-    "코어": ("#ECE7E6", "#111111"),
+    "코어": ("#E8EAF4", "#4A5899"),   # v1.5.0: 검정 대신 청보라(흰 바탕 6.3:1)
 }
 DISCLAIMER = "본 프로그램의 추천은 일반적인 운동 안내이며 의학적 조언을 대신하지 않습니다."
 
@@ -41,7 +42,12 @@ def minutes_text(m: float) -> str:
     return f"{max(1, round(m))}분"
 
 
+def exercise_images(static_dir: Path) -> frozenset[str]:
+    """운동 그림이 있는 운동 id 목록(static/img/exercise/<id>.webp, v1.5.0). 없는 운동은 기본 아이콘을 쓴다."""
+    return frozenset(p.stem for p in (static_dir / "img" / "exercise").glob("*.webp"))
+
+
 def register(app: Flask) -> None:
     app.jinja_env.filters.update(part_bg=part_bg, part_fg=part_fg, dose=dose, ko_date=ko_date,
                                  amount=amount, minutes=minutes_text)
-    app.jinja_env.globals.update(DISCLAIMER=DISCLAIMER)
+    app.jinja_env.globals.update(DISCLAIMER=DISCLAIMER, EXERCISE_IMAGES=exercise_images(Path(app.static_folder)))

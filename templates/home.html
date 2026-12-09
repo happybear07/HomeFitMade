@@ -55,12 +55,12 @@
       {% for it in routine['items'][:3] %}
       {% set ex = by_id[it.id] %}
       <li class="ex-row" style="padding: 10px 0">
-        {{ thumb(ex.part, small=true) }}
+        {{ thumb(ex.part, small=true, ex_id=ex.id) }}
         <div class="grow" style="gap: 1px">
           <span class="ex-name">{{ ex.name }}</span>
           <span class="ex-sub">{{ ex.part }}</span>
         </div>
-        <span class="ex-dose num">{{ it | dose }}</span>
+        <span class="rt-dose num">{{ it | dose }}</span>
       </li>
       {% endfor %}
     </ul>

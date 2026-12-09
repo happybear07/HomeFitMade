@@ -2,36 +2,28 @@
 {% from "macros.html" import back, icon, thumb %}
 {% block title %}오늘의 루틴 · 홈핏 메이트{% endblock %}
 {% block body %}
+{# v1.5.0: 홈 화면과 같은 카드 스타일. 요약 카드 → 부위 → 운동 순서 → (접힌) 조건 바꾸기 → 시작하기 #}
 <header class="topbar">{{ back(url_for('home.index')) }}</header>
 
-<section class="page-title stack">
-  <h1>오늘의 루틴</h1>
-  <div class="chips">
-    <span class="chip chip-mint">{{ routine.level }}</span>
-    <span class="chip chip-white">운동 {{ routine['items'] | length }}개</span>
-    <span class="chip chip-white">약 {{ minutes | minutes }}</span>
+<section class="card rt-hero">
+  <div class="rt-hero-txt">
+    <span class="rt-hero-eyebrow">오늘의 루틴</span>
+    <strong class="rt-hero-time">{% if routine['items'] %}약 <span class="num">{{ minutes | minutes }}</span>{% else %}운동 없음{% endif %}</strong>
+    <div class="chips">
+      <span class="chip chip-mint">{{ routine.level }}</span>
+      <span class="chip chip-grey">{{ part }} · 운동 {{ routine['items'] | length }}개</span>
+    </div>
   </div>
+  <div class="rt-hero-art"><img src="{{ url_for('static', filename=mascot_img('cheer')) }}" alt="응원하는 {{ mascot_name }}"></div>
 </section>
 
-<nav class="seg" aria-label="운동 부위" style="margin: 16px 20px 0">
+<nav class="seg" aria-label="운동 부위" style="margin: 14px 20px 0">
   {% for p in parts %}
   <a href="{{ url_for('routine.show', part=p, minutes=opt.minutes, effort=opt.effort, excluded=opt.excluded, mode=opt.mode) }}" class="{{ 'is-on' if p == part }}" {% if p == part %}aria-current="true"{% endif %}>{{ p }}</a>
   {% endfor %}
 </nav>
 
-<form class="card" method="get" action="{{ url_for('routine.show') }}" style="margin:12px 20px;padding:16px;display:grid;gap:12px">
-  <input type="hidden" name="part" value="{{ part }}">
-  <strong>오늘의 맞춤 조건</strong>
-  <label>운동 가능 시간 <select name="minutes" style="font:inherit;padding:6px">{% for n in times %}<option value="{{ n }}" {{ 'selected' if n == opt.minutes }}>{{ n ~ '분' if n else '제한 없음' }}</option>{% endfor %}</select></label>
-  <label>컨디션 <select name="effort" style="font:inherit;padding:6px">{% for e in efforts %}<option {{ 'selected' if e == opt.effort }}>{{ e }}</option>{% endfor %}</select></label>
-  <label>추천 방식 <select name="mode" style="font:inherit;padding:6px">{% for m in modes %}<option {{ 'selected' if m == opt.mode }}>{{ m }}</option>{% endfor %}</select></label>
-  <p class="small">다양하게: 최근 14일간 적게 한 운동을 같은 부위에서 우선해요. 운동 도감에서 선호도 설정 가능.</p>
-  <fieldset><legend>오늘 제외할 부위</legend>
-    {% for r in regions %}<label style="display:block;padding:5px"><input type="checkbox" name="excluded" value="{{ r }}" {{ 'checked' if r in opt.excluded }}> {{ r }}</label>{% endfor %}
-  </fieldset>
-  <p class="small">통증이 있다면 무리하지 마세요. 제외 설정은 의학적 안전을 보장하지 않아요.</p>
-  <button class="cta" type="submit">조건 적용</button>
-</form>
+{% if reasons or adjust_reason or substitutions or routine.short %}
 <div class="stack" style="margin: 12px 20px 0">
   {% for reason in reasons %}<p class="note note-mint">{{ reason }}</p>{% endfor %}
   {% if adjust_reason %}
@@ -44,25 +36,72 @@
   <p class="note note-plain">{{ routine.level }} {{ part }} 운동이 {{ routine['items'] | length }}개라 짧은 루틴이에요.</p>
   {% endif %}
 </div>
+{% endif %}
 
-<ol class="card list" style="margin: 12px 20px 0">
-  {% for it in routine['items'] %}
-  {% set ex = by_id[it.id] %}
-  <li class="ex-row">
-    {{ thumb(ex.part) }}
-    <div class="grow">
-      <span class="ex-name">{{ ex.name }}</span>
-      <span class="ex-sub">{{ ex.part }}{% if ex.unit == '초' %} · 버티기{% endif %}</span>
-      {% if ex.is_high_load %}<span class="chip chip-danger" style="align-self: flex-start">관절 부담 높음</span>{% endif %}
-    </div>
-    <span class="ex-dose num">{{ it | dose(true) }}</span>
-  </li>
-  {% endfor %}
-</ol>
+<section class="section">
+  <div class="section-head"><h2>운동 순서</h2><span class="small">위에서부터 차례로</span></div>
+  {% if routine['items'] %}
+  <ol class="rt-cards">
+    {% for it in routine['items'] %}
+    {% set ex = by_id[it.id] %}
+    <li class="card rt-card">
+      <span class="rt-art" style="background: {{ ex.part | part_bg }}">
+        {%- if ex.id in EXERCISE_IMAGES %}<img src="{{ url_for('static', filename='img/exercise/' ~ ex.id ~ '.webp') }}" alt="" loading="lazy">{% endif -%}
+      </span>
+      <div class="rt-body">
+        <span class="rt-name">{{ ex.name }}</span>
+        <div class="rt-tags">
+          <span class="rt-tag" style="background: {{ ex.part | part_bg }}; color: {{ '#7A4A35' if ex.part == '상체' else ex.part | part_fg }}">{{ ex.part }}</span>
+          {% if ex.unit == '초' %}<span class="rt-tag">버티기</span>{% endif %}
+          {% if ex.is_high_load %}<span class="rt-tag rt-tag-warn">관절 부담 높음</span>{% endif %}
+        </div>
+      </div>
+      <div class="rt-amount">
+        <strong class="num">{{ it.unit | amount(it.reps) }}</strong>
+        <span>× {{ it.sets }}세트</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="card note-plain rt-empty">아래 [조건 바꾸기]에서 제외할 부위를 줄이거나 시간을 늘려 보세요.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <details class="card rt-options" {{ 'open' if not routine['items'] }}>
+    <summary>
+      <span class="rt-options-title">{{ icon('settings', 18, 2) }}조건 바꾸기</span>
+      <span class="small">{{ (opt.minutes ~ '분') if opt.minutes else '시간 제한 없음' }} · {{ opt.effort }} · {{ opt.mode }}{% if opt.excluded %} · 제외 {{ opt.excluded | length }}곳{% endif %}</span>
+    </summary>
+    <form method="get" action="{{ url_for('routine.show') }}" class="rt-form">
+      <input type="hidden" name="part" value="{{ part }}">
+      <fieldset>
+        <legend>운동 가능 시간</legend>
+        <div class="pills">{% for n in times %}<label><input type="radio" name="minutes" value="{{ n }}" {{ 'checked' if n == opt.minutes }}>{{ n ~ '분' if n else '제한 없음' }}</label>{% endfor %}</div>
+      </fieldset>
+      <fieldset>
+        <legend>컨디션</legend>
+        <div class="pills">{% for e in efforts %}<label><input type="radio" name="effort" value="{{ e }}" {{ 'checked' if e == opt.effort }}>{{ e }}</label>{% endfor %}</div>
+      </fieldset>
+      <fieldset>
+        <legend>추천 방식</legend>
+        <div class="pills">{% for m in modes %}<label><input type="radio" name="mode" value="{{ m }}" {{ 'checked' if m == opt.mode }}>{{ m }}</label>{% endfor %}</div>
+        <span class="small">다양하게: 최근 14일간 적게 한 운동을 같은 부위에서 우선해요. 운동 도감에서 선호도 설정 가능.</span>
+      </fieldset>
+      <fieldset>
+        <legend>오늘 제외할 부위</legend>
+        <div class="pills">{% for r in regions %}<label><input type="checkbox" name="excluded" value="{{ r }}" {{ 'checked' if r in opt.excluded }}>{{ r }}</label>{% endfor %}</div>
+        <span class="small">통증이 있다면 무리하지 마세요. 제외 설정은 의학적 안전을 보장하지 않아요.</span>
+      </fieldset>
+      <button class="cta cta-ghost" type="submit">조건 적용</button>
+    </form>
+  </details>
+</section>
 
 <div style="height: 16px"></div>
 <form class="bottom-sheet" method="post" action="{{ url_for('workout.start') }}">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="part" value="{{ part }}">
   <input type="hidden" name="minutes" value="{{ opt.minutes }}">
   <input type="hidden" name="effort" value="{{ opt.effort }}">

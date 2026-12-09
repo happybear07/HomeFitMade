@@ -29,3 +29,29 @@ def test_check_fills_with_progress(tmp_path):
         assert "is-done" in done and done.count('stroke-dasharray="100 100"') == 2
         bar = render_template_string(CHECK + "{{ bar(7, 5, 'x') }}")
         assert 'width: 100' in bar and 'aria-valuenow="5"' in bar
+
+
+def test_routine_page_layout(tmp_path):
+    c = make(tmp_path).test_client()
+    signup(c, "foxtrot"); profile(c)
+    page = c.get("/routine").get_data(as_text=True)
+    assert "운동 순서" in page and "조건 바꾸기" in page
+    assert "<select" not in page and 'type="radio" name="minutes" value="0" checked' in page
+    assert "img/mascot/bear/cheer.webp" in page
+    every = "&".join(f"excluded={r}" for r in ("팔·어깨·손목", "다리·무릎·발목", "허리·몸통"))
+    empty = c.get("/routine?" + every).get_data(as_text=True)
+    assert "운동 없음" in empty and "<details class=\"card rt-options\" open" in empty   # 운동이 없으면 조건을 펼쳐 둔다
+
+
+def test_every_exercise_has_a_picture(tmp_path):
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    data = json.loads((root / "data" / "exercises.json").read_text(encoding="utf-8"))
+    items = data["exercises"] if isinstance(data, dict) else data
+    for e in items:
+        assert (root / "static" / "img" / "exercise" / f"{e['id']}.webp").exists(), e["id"]
+    c = make(tmp_path).test_client()
+    signup(c, "golf"); profile(c)
+    page = c.get("/routine").get_data(as_text=True)
+    assert 'src="/static/img/exercise/' in page and 'class="card rt-card"' in page

@@ -33,7 +33,7 @@
   <span class="grip" aria-hidden="true"></span>
   <span style="margin-top: 16px; font-size: 13px; font-weight: 600; color: var(--text-sub)">다음 운동</span>
   <div class="next-card">
-    {{ thumb(ex.part) }}
+    {{ thumb(ex.part, ex_id=ex.id) }}
     <div class="grow" style="flex: 1; display: flex; flex-direction: column; gap: 2px">
       <span class="ex-name">{{ ex.name }}</span>
       <span class="ex-sub num">세트 {{ state['set'] }} / {{ item['sets'] }}</span>
