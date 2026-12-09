@@ -3,7 +3,7 @@
 {% block title %}자세 분석 · 홈핏 메이트{% endblock %}
 {% block body %}
 <header class="topbar">
-  {{ back(url_for('camera_coach.index') if camera_coach else (url_for('pose.detail', code=ch.code) if ch else url_for('home.index'))) }}
+  {{ back(url_for('camera_coach.assessment' if assessing else 'camera_coach.index') if camera_coach else (url_for('pose.detail', code=ch.code) if ch else url_for('home.index'))) }}
   <a class="top-link" href="{{ url_for('battle.lobby') }}">실시간 대결</a>
 </header>
 <section class="page-title">

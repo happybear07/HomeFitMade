@@ -3,6 +3,7 @@ from ..clock import today
 from flask import Blueprint, redirect, render_template, request, url_for
 from .. import context as ctx
 from ..logic.recommend import estimate_minutes
+from ..logic.assessment import effective_level
 from ..logic.personalize import EFFORTS, REGIONS, TIMES, options, personalized_routine
 from ..models import PARTS
 from ..logic.preferences import MODES, preference_inputs
@@ -18,11 +19,15 @@ def read_options(values):
 def recommend_for_user(user, part, **opt):
     records = ctx.records().all()
     day = today()
-    return personalized_routine(user['level'], ctx.user_bmi(user), ctx.exercises().all,
-                                part=part, multiplier=user.get('rep_multiplier', 1.0), **opt,
+    level = effective_level(user, part)
+    routine, reasons = personalized_routine(level, ctx.user_bmi(user), ctx.exercises().all,
+                                part=part, multiplier=min(user.get('rep_multiplier', 1.0),1.0) if level != user['level'] else user.get('rep_multiplier', 1.0), **opt,
                                 **preference_inputs(user,records,day),
                                 coach_profile=user.get('coach_v3', {}), history=records, today=day,
                                 camera_profile=user.get('camera_coach', {}))
+    if user.get('camera_coach', {}).get('assessment', {}).get('applied'):
+        reasons.insert(0, f'카메라 초기 평가와 운동 경험을 참고한 {part} 추천 단계: {level}')
+    return routine, reasons
 
 
 def current_routine(user, part, **opt):

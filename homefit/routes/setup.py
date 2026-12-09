@@ -63,7 +63,7 @@ def edit():
                 "adjust_reason": user.get("adjust_reason") if same_level else None,
                 "updated": today().isoformat(),
             })
-            return redirect(url_for("home.index"))
+            return redirect(url_for("camera_coach.assessment" if user is None else "home.index"))
 
     value = None
     try:

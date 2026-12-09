@@ -47,7 +47,7 @@ def _save(state: dict, completed: bool) -> None:
         "date": today().isoformat(),
         "started_at": state["started_at"],
         "completed": completed,
-        "level": user["level"],
+        "level": state.get("level", user["level"]),
         "part": state["part"],
         "multiplier": state["multiplier"],
         "items": items,
@@ -97,7 +97,7 @@ def start():
         "items": [it.to_session() for it in routine.items],
         "workout_id": uuid.uuid4().hex,
         "i": 0, "set": 1, "done": [0] * len(routine.items), "skipped": [],
-        "part": routine.part, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided") or user.get('coach_v3', {}).get('enabled') or user.get('camera_coach', {}).get('enabled')),
+        "part": routine.part, "level": routine.level, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided") or user.get('coach_v3', {}).get('enabled') or user.get('camera_coach', {}).get('enabled') or user.get('camera_coach', {}).get('assessment', {}).get('applied')),
         "started_at": now().isoformat(timespec="seconds"),
         "rest_sec": 0,
     }
