@@ -19,6 +19,7 @@ from .validate import validate_exercises
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("image/webp", ".webp")   # 안드로이드(APK) 안의 파이썬은 webp 형식을 모를 수 있다
 
 
 def _secret_key(data_dir: Path) -> str:
