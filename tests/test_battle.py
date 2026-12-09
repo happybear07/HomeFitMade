@@ -344,7 +344,8 @@ def test_battle_web_flow(tmp_path):
     assert "푸시업 1016점" in a.get(url).get_data(as_text=True)           # 대결 화면은 그 종목 점수
     lobby = a.get("/battle").get_data(as_text=True)
     assert "승리" in lobby and " C" not in lobby and "+16점" in lobby
-    assert "내 점수 1016" in lobby and "푸시업 · 1위" in lobby and "1승 0패 0무" in lobby
+    assert "내 점수 1016" in lobby and "1위" in lobby and "1승 0패 0무" in lobby
+    assert "종합 랭크 · 배치 중" in lobby and "배치 1/3판" in lobby               # 1판만 했으면 등급은 아직 '?'
     assert post(a, "/battle/leave").json == {"status": "left"}
 
 
@@ -396,3 +397,13 @@ def test_new_exercises_on_pages_and_queue(tmp_path):
     assert "다리를 펴고 누워요" in b.get(url).get_data(as_text=True)
     assert s.battle(url.rsplit("/", 1)[1])["exercise"] == "leg_raise"
     assert "글루트 브릿지" in a.get("/ranking?exercise=bridge").get_data(as_text=True)
+
+
+def test_grade_badges():
+    g = rules.grade
+    assert g(1000)["letter"] == "C" and g(1000)["next_letter"] == "B" and g(1000)["to_next"] == 50
+    assert [g(n)["letter"] for n in (0, 949, 950, 1049, 1050, 1150, 1250, 1399, 1400, 2000)] ==         ["D", "D", "C", "C", "B", "A", "S", "S", "SS", "SS"]
+    assert g(1500)["next_letter"] is None and g(1500)["to_next"] is None          # 최고 등급
+    assert g(1300, placed=False)["letter"] == "?"                                  # 배치 판 전에는 등급 없음
+    lows = [row[0] for row in rules.GRADES]
+    assert lows == sorted(lows, reverse=True) and lows[-1] == 0

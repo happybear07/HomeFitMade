@@ -112,6 +112,33 @@ def counted(r: dict) -> bool:
     return r.get("games", r.get("wins", 0) + r.get("losses", 0) + r.get("draws", 0)) >= PLACEMENT_GAMES
 
 
+# 대결 등급 표식(v1.3.0). 주간 리그(브론즈~챔피언, XP 기준)와 헷갈리지 않게 글자 등급을 쓴다.
+# (최소 점수, 글자, 이름, 배지 색, 글자 색) 높은 등급부터. 처음 1000점은 C.
+GRADES = [
+    (1400, "SS", "레전드", "#E2574C", "#FFFFFF"),
+    (1250, "S", "에이스", "#EDCC7B", "#2A1E04"),
+    (1150, "A", "고수", "#8DB8F2", "#0A1A33"),
+    (1050, "B", "실력자", "#7FD8C8", "#06261F"),
+    (950, "C", "도전자", "#D1A08A", "#2A1608"),
+    (0, "D", "새내기", "#C9CDD2", "#1B2230"),
+]
+
+
+def grade(rating: int, placed: bool = True) -> dict:
+    """점수 → 등급 표식 {letter, name, color, ink, next_letter, to_next}.
+    배치 판(PLACEMENT_GAMES)을 다 치르지 않았으면 '?' 배치 중으로 보여 준다."""
+    if not placed:
+        return {"letter": "?", "name": "배치 중", "color": "#E3DDDB", "ink": "#3B3533",
+                "next_letter": None, "to_next": None}
+    rating = int(rating)
+    for i, (low, letter, name, color, ink) in enumerate(GRADES):
+        if rating >= low:
+            up = GRADES[i - 1] if i else None
+            return {"letter": letter, "name": name, "color": color, "ink": ink,
+                    "next_letter": up[1] if up else None, "to_next": up[0] - rating if up else None}
+    raise AssertionError("GRADES의 마지막 최소 점수는 0이어야 한다")
+
+
 def overall_score(by_exercise: dict[str, dict]) -> int:
     """종합 점수 = 1000 + Σ w × max(0, 종목 점수 − 1000). 배치 판을 마친 종목만 넣는다.
     by_exercise: {운동: {"rating": 점수, "games": 판 수}}. 1000점보다 낮은 종목은 0으로 쳐서

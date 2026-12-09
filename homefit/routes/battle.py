@@ -24,7 +24,9 @@ def _my_ratings(s, me: int) -> list[dict]:
     out = []
     for key, label in rules.EXERCISES.items():
         r = s.rating(me, key)
-        out.append(dict(r, key=key, label=label, weight=rules.WEIGHTS[key], counted=rules.counted(r)))
+        counted = rules.counted(r)
+        out.append(dict(r, key=key, label=label, weight=rules.WEIGHTS[key], counted=counted,
+                        grade=rules.grade(r["rating"], counted)))
     return out
 
 
@@ -53,7 +55,12 @@ def lobby():
             s.battle_settle(m["id"], now)
     mine = s.battles(me)
     current = rules.active(mine, now)
-    return render_template("battle_lobby.html", overall=s.rating(me), by_exercise=_my_ratings(s, me),
+    by_exercise = _my_ratings(s, me)
+    overall = s.rating(me)
+    # 종합 등급: 배치 판을 마친 종목이 하나라도 있어야 매긴다(종합 점수도 그 종목들로만 계산된다)
+    overall["grade"] = rules.grade(overall["rating"], any(r["counted"] for r in by_exercise))
+    return render_template("battle_lobby.html", overall=overall, by_exercise=by_exercise,
+                           placement=rules.PLACEMENT_GAMES,
                            exercises=rules.EXERCISES, time_limit=rules.TIME_LIMIT,
                            current=current, history=[_summary(m, me, now) for m in mine[:10]])
 
