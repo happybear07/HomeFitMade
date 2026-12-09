@@ -1,6 +1,7 @@
 """Deterministic, non-punitive rewards. No payments or random loot."""
 from datetime import date, timedelta
 from collections import defaultdict
+from .boss import raid_state
 
 ITEMS = {
     'mint_band': {'name':'민트 헤드밴드','price':30,'slot':'head','color':'#4DFFCF','level':1,'icon':'🎽'},
@@ -53,8 +54,9 @@ def quest_state(records, today, parts_by_id, checks=()):
     earned=sum(q['coins'] for d in set(days)|set(checked) for q in daily(d) if finished(q))
     earned+=sum(q['coins'] for d in weeks for q in weekly(d) if finished(q))
     monday=today-timedelta(days=today.weekday())
-    return {'earned':earned,'daily':[dict(q,done=finished(q)) for q in daily(today)],
-            'weekly':[dict(q,done=finished(q)) for q in weekly(monday)],'xp':len(days)*50}
+    raid=raid_state(records,today,parts_by_id)
+    return {'earned':earned+raid['earned'],'daily':[dict(q,done=finished(q)) for q in daily(today)],
+            'weekly':[dict(q,done=finished(q)) for q in weekly(monday)],'xp':len(days)*50+raid['xp']}
 
 def growth(level):
     """Visible fictional strength increases each level up to level 20."""

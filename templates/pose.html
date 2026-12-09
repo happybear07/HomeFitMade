@@ -3,26 +3,26 @@
 {% block title %}자세 분석 · 홈핏 메이트{% endblock %}
 {% block body %}
 <header class="topbar">
-  {{ back(url_for('pose.detail', code=ch.code) if ch else url_for('home.index')) }}
+  {{ back(url_for('camera_coach.assessment' if assessing else 'camera_coach.index') if camera_coach else (url_for('pose.detail', code=ch.code) if ch else url_for('home.index'))) }}
   <a class="top-link" href="{{ url_for('battle.lobby') }}">실시간 대결</a>
 </header>
 <section class="page-title">
-  <h1>{% if ch %}{{ exercises[exercise] }} 내기 도전{% else %}자세 분석 카운터{% endif %}</h1>
-  <p>{% if ch %}{{ time_limit }}초 안에 정자세로 최대한 많이 해 보세요. 기회는 한 번이에요.{% else %}카메라나 영상 파일로 개수와 자세를 분석해요. 연습 결과는 저장하지 않아요.{% endif %}</p>
+  <h1>{% if camera_coach %}{{ exercises[exercise] }} · {{ "과거의 나와 대결" if ghost else "30초 측정" }}{% elif ch %}{{ exercises[exercise] }} 내기 도전{% else %}자세 분석 카운터{% endif %}</h1>
+  <p>{% if camera_coach %}편안한 속도로 운동해요. 30초를 마친 후 결과 저장을 누르면 숫자만 내 계정에 저장돼요. 힘들면 바로 중단하세요.{% elif ch %}{{ time_limit }}초 안에 정자세로 최대한 많이 해 보세요. 기회는 한 번이에요.{% else %}카메라나 영상 파일로 개수와 자세를 분석해요. 연습 결과는 저장하지 않아요.{% endif %}</p>
 </section>
 
 <main id="pose-root" class="pose"
       data-exercise="{{ exercise }}" data-time-limit="{{ time_limit }}"
-      data-wasm-base="" data-model-url="" data-lock-exercise="{{ '1' if ch else '0' }}">
+      data-wasm-base="" data-model-url="" data-lock-exercise="{{ '1' if ch or camera_coach else '0' }}" data-camera-coach="{{ '1' if camera_coach else '0' }}" data-ghost="{{ '1' if ghost else '0' }}" data-ghost-trace='{{ (ghost.trace_ms if ghost else []) | tojson }}'>
   <div class="pose-controls card">
     <label class="pose-select">운동
-      <select id="pose-exercise" {{ 'disabled' if ch }}>
+      <select id="pose-exercise" {{ 'disabled' if ch or camera_coach }}>
         {% for key, name in exercises.items() %}<option value="{{ key }}" {{ 'selected' if key == exercise }}>{{ name }}</option>{% endfor %}
       </select>
     </label>
     <div class="pose-buttons">
       <button class="cta" type="button" id="pose-camera">카메라로 시작</button>
-      <label class="cta cta-ghost pose-file">영상 파일 분석<input type="file" id="pose-file" accept="video/*"></label>
+      <label class="cta cta-ghost pose-file"{% if camera_coach %} style="display:none"{% endif %}>영상 파일 분석<input type="file" id="pose-file" accept="video/*"></label>
       <button class="cta cta-ghost" type="button" id="pose-stop">끝내기</button>
     </div>
     <p class="small">영상은 이 기기 안에서만 분석되고 서버로 보내지 않아요.</p>
@@ -92,6 +92,7 @@
     </div>
   </section>
 
+  {% if camera_coach %}<section class="card" style="padding:12px;display:grid;gap:6px"><strong>현재 정자세 <span id="ghost-current">0</span>회</strong>{% if ghost %}<span>과거의 나 ({{ ghost.date }}) <b id="ghost-past">0</b>회</span><span id="ghost-delta" aria-live="polite">동점</span>{% endif %}</section>{% endif %}
   <div class="pose-stage">
     <video id="pose-video" playsinline muted></video>
     <canvas id="pose-canvas" aria-hidden="true"></canvas>
@@ -103,8 +104,9 @@
   <p class="pose-feedback" id="pose-feedback" aria-live="polite"></p>
   <p class="small pose-status" id="pose-status" role="status">시작 버튼을 누르면 자세 분석 모델을 불러와요(처음 한 번 몇 초 걸려요).</p>
 
-  <form id="pose-result" method="post" action="{{ url_for('pose.result') }}" class="bottom-sheet">
+  <form id="pose-result" method="post" action="{{ url_for('camera_coach.result') if camera_coach else url_for('pose.result') }}" class="bottom-sheet">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if camera_coach %}<input type="hidden" name="attempt_token" value="{{ attempt_token }}"><input type="hidden" name="trace_ms" value="[]"><input type="hidden" name="finish_reason" value="">{% endif %}
     <input type="hidden" name="challenge" value="{{ ch.code if ch else '' }}">
     <input type="hidden" name="exercise" value="{{ exercise }}">
     <input type="hidden" name="reps" value="0">
@@ -115,7 +117,7 @@
     <input type="hidden" name="source" value="camera">
     <input type="hidden" name="avg_rep_sec" value="">
     <input type="hidden" name="tempo_sd" value="">
-    <button class="cta" type="submit" id="pose-save" disabled>{{ '내기 결과 내기' if ch else '결과 보기' }}</button>
+    <button class="cta" type="submit" id="pose-save" disabled>{{ '측정 결과 저장' if camera_coach else ('내기 결과 내기' if ch else '결과 보기') }}</button>
     <p class="disclaimer">개수와 자세 판정은 카메라 각도·조명에 따라 틀릴 수 있어요. 통증이 있으면 바로 멈추세요.</p>
   </form>
 </main>

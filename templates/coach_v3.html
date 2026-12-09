@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back %}
+{% block title %}맞춤 코치 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}</header>
+<section class="page-title"><h1>맞춤 코치 3.0</h1><p>나의 목표와 실제 운동 기록을 함께 분석해요.</p></section>
+<style>
+.coach3{margin:12px 20px;padding:16px;display:grid;gap:12px}.coach3 label{display:grid;gap:5px}.coach3 input:not([type=checkbox]),.coach3 select{width:100%;box-sizing:border-box;padding:9px;font:inherit;border:1px solid #aaa;border-radius:8px;background:white;color:#222}.coach3 progress{width:100%;accent-color:#1c7460}.coach3 .plan-row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #9993;padding:8px 0}.coach3 .plan-row a{color:inherit;text-decoration:underline}.coach3 .measure-row{display:flex;justify-content:space-between;gap:8px}.coach3 h2{font-size:18px}.coach3 .muted{font-size:13px;opacity:.85}.coach3 .chart{display:flex;align-items:flex-end;gap:5px;height:110px}.coach3 .chart div{flex:1;text-align:center;font-size:10px;min-width:0}.coach3 .chart b{display:block;background:#1c7460;border-radius:5px 5px 0 0;margin:3px auto;width:70%}.coach3 svg{width:100%;height:auto}.coach3 .point-table{max-height:170px;overflow:auto}.coach3 button{width:100%}
+</style>
+<form class="card coach3" method="post">
+ <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+ <h2>목표와 체성분</h2>
+ <label style="display:flex;align-items:center"><input type="checkbox" name="enabled" value="yes" {% if profile.enabled %}checked{% endif %}> 맞춤 추천 사용하기 (선택)</label>
+ <label>운동 목표<select name="goal">{% for goal in goals %}<option {% if goal==profile.get('goal',goals[0]) %}selected{% endif %}>{{ goal }}</option>{% endfor %}</select></label>
+ <label>하루 운동 가능 시간<select name="minutes">{% for n in (5,10,15,20,30) %}<option value="{{ n }}" {% if n==profile.get('minutes',15) %}selected{% endif %}>{{ n }}분</option>{% endfor %}</select></label>
+ <p class="muted">오늘 측정한 값을 선택 입력하세요. 비워 두면 기존 기록은 유지돼요. 측정값은 운동 목표를 참고하는 용도이며 건강을 진단하지 않아요.</p>
+ <label>체중 (kg)<input name="weight" type="number" min="20" max="350" step="0.1" inputmode="decimal"></label>
+ <label>골격근량 (kg)<input name="muscle" type="number" min="1" max="150" step="0.1" inputmode="decimal"></label>
+ <label>체지방률 (%)<input name="fat" type="number" min="1" max="75" step="0.1" inputmode="decimal"></label>
+ <label style="display:flex;align-items:center"><input type="checkbox" name="clear_measurements" value="yes"> 저장된 체성분 기록 모두 삭제</label>
+ <button class="cta" type="submit">설정 및 측정값 저장</button>
+ {% if profile.enabled %}<p class="muted">{{ focus }}</p>{% else %}<p class="muted">맞춤 추천을 켜기 전까지 기존 추천 방식을 유지해요.</p>{% endif %}
+</form>
+<section class="card coach3">
+ <h2>이번 주 추천 일정</h2><p class="muted">주간 목표와 최근 14일의 부위별 세트, 휴식 간격을 참고해 매일 다시 계산해요. 실제 운동 조건과 통증을 우선하세요.</p>
+ {% for row in plan %}<div class="plan-row"><span>{{ row.date.strftime('%m/%d') }} {{ '월화수목금토일'[row.date.weekday()] }}</span><strong>{{ row.status }} · {{ row.part }}</strong>{% if row.status=='추천' and row.date==today %}<a href="{{ url_for('routine.show',part=row.part,minutes=row.minutes) }}">{{ row.minutes }}분 시작</a>{% elif row.status=='추천' %}<small>{{ row.minutes }}분</small>{% endif %}</div>{% endfor %}
+ <p class="muted">남은 날이 부족하거나 휴식이 필요하면 목표 횟수를 강제로 채우지 않아요.</p>
+</section>
+<section class="card coach3"><h2>운동별 수행 분석</h2><p class="muted">최근 28일의 최대 세 운동일 기록. 기록이 없는 종목은 점수를 만들지 않아요. 점수는 체력 검사가 아닌 앱의 수행 지표예요.</p>
+ {% for skill in skills %}<div><div class="measure-row"><strong>{{ skill.name }}</strong><span>{{ skill.score }}점 · {{ skill.count }}일</span></div><progress max="100" value="{{ skill.score }}" aria-label="{{ skill.name }} 수행 점수"></progress><p class="muted">{{ skill.reason }}</p></div>{% else %}<p>운동을 기록하면 종목별 분석이 시작돼요.</p>{% endfor %}
+</section>
+<section class="card coach3"><h2>최근 6주 운동 시간</h2><p class="muted">기록한 세트와 휴식 기준의 추정 시간이에요.</p>
+ {% set maximum = [1, data.weeks|map(attribute='minutes')|max]|max %}
+ <div class="chart" role="img" aria-label="최근 6주 운동 시간">{% for w in data.weeks %}<div><span>{{ w.minutes }}</span><b style="height:{{ (w.minutes/maximum*72)|round(0) }}px"></b><span>{{ w.start.strftime('%m/%d') }}</span></div>{% endfor %}</div>
+ {% for w in data.weeks %}<div class="measure-row"><span>{{ w.start.strftime('%m/%d') }} 주</span><span>{{ w.minutes }}분 · {{ w.sets }}세트</span></div>{% endfor %}
+ <h2>부위별 세트 수</h2>{% set total = data.parts.values()|sum %}{% for part,n in data.parts.items() %}<div><div class="measure-row"><span>{{ part }}</span><span>{{ n }}세트</span></div><progress value="{{ n }}" max="{{ total or 1 }}" aria-label="{{ part }} 세트 비율"></progress></div>{% endfor %}
+</section>
+<section class="card coach3"><h2>내 체성분 변화</h2><p class="muted">직접 입력한 측정값만 표시해요. 수분 상태 등에 따른 변동이 있을 수 있어요.</p>
+ {% for key,label,unit in [('weight','체중','kg'),('muscle','골격근량','kg'),('fat','체지방률','%')] %}
+ {% set rows = data.series[key] %}<h3>{{ label }}</h3>
+ {% if rows %}{% set low=rows|map(attribute='value')|min %}{% set high=rows|map(attribute='value')|max %}{% set span=[high-low,1]|max %}
+ <svg viewBox="0 0 300 105" role="img" aria-label="{{ label }} 변화 그래프"><path d="M20 10 V85 H290" fill="none" stroke="#888" stroke-width="1"/><polyline fill="none" stroke="#1c7460" stroke-width="2" points="{% for r in rows %}{{ 24+loop.index0*260/([rows|length-1,1]|max) }},{{ 80-(r.value-low)/span*60 }} {% endfor %}"/>{% for r in rows %}<circle cx="{{ 24+loop.index0*260/([rows|length-1,1]|max) }}" cy="{{ 80-(r.value-low)/span*60 }}" r="3" fill="#1c7460"/>{% endfor %}</svg>
+ <div class="point-table">{% for r in rows|reverse %}<div class="measure-row"><span>{{ r.date }}</span><strong>{{ r.value }}{{ unit }}</strong></div>{% endfor %}</div>
+ {% else %}<p class="muted">아직 입력된 측정값이 없어요.</p>{% endif %}{% endfor %}
+</section>
+<p class="disclaimer">{{ DISCLAIMER }}</p>
+{% endblock %}

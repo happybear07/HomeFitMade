@@ -68,8 +68,8 @@ def create_app(overrides: dict | None = None) -> Flask:
     game.register(app)
     views.register(app)
 
-    from .routes import admin, battle, home, league, pose, pwa, records, routine, setup, workout
-    for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp, pose.bp, battle.bp, league.bp, pwa.bp):
+    from .routes import admin, battle, home, league, pose, pwa, records, routine, setup, workout, coach, camera_coach, boss
+    for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp, pose.bp, battle.bp, league.bp, pwa.bp, coach.bp, camera_coach.bp, boss.bp):
         app.register_blueprint(bp)
     home.register(app)   # 탭 아이콘 표정과 앱 아이콘 배지(모든 화면)
 

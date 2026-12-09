@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}레이드 전투 · 홈핏 메이트{% endblock %}
+{% block app_class %}screen-dark{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/raid-live.css') }}">
+<main class="raid-live" data-raid-battle data-hp="{{ battle.raid.remaining }}" data-target="{{ battle.target }}" data-unit="{{ item.unit }}" data-delta="{{ battle.delta }}" data-small="{{ battle.small_budget }}" data-weak="{{ 1 if battle.weak else 0 }}" data-technique="{{ battle.technique }}">
+  <header class="raid-header"><span class="raid-pill">LIVE BOSS BATTLE</span><span class="raid-muted">운동 {{ state.i+1 }}/{{ state['items']|length }} · 세트 {{ state.set }}/{{ item.sets }}</span></header>
+  <h1>{{ battle.raid.boss.name }}</h1>{% if state.raid_practice %}<p class="raid-muted">재대결 · 기록 및 보상 없음</p>{% endif %}<p class="raid-muted">약점: {{ battle.raid.boss.weak }} · {{ '약점 공격 준비' if battle.weak else '일반 공격' }}</p>
+  <div class="raid-hp-row"><span>BOSS HP</span><span id="raid-hp-label">{{ battle.raid.remaining }} / {{ battle.raid.boss.hp }} HP</span></div><progress id="raid-hp" max="{{ battle.raid.boss.hp }}" value="{{ battle.raid.remaining }}" aria-label="예상 보스 체력"></progress>
+  <div class="raid-arena" id="raid-art"><img src="{{ url_for('static',filename='img/boss/' ~ battle.raid.boss.key ~ '.webp') }}" alt="{{ battle.raid.boss.name }}"><div id="raid-popup" class="raid-pop" aria-hidden="true"></div></div>
+  <p id="raid-status" class="raid-status" role="status">{{ '보스 처치 · 쉬어도 괜찮아요' if not battle.delta else '운동을 시작하세요!' }}</p>
+  <p class="raid-muted">{% if state.raid_practice %}재대결은 별도 HP이며 운동 기록과 보상에 반영되지 않아요.{% else %}저장된 HP {{ battle.saved }} · 화면의 HP는 전투 미리보기예요. 완료한 세트는 종료 시 저장돼요.{% endif %}</p>
+  <div class="raid-panels">
+    <section class="raid-panel"><h2 style="font-size:15px">운동 시범</h2>
+    {% if video and not sample_video %}<video src="{{ video }}" controls loop playsinline muted preload="metadata" aria-label="{{ ex.name }} 시범"></video>
+    {% else %}<div class="video-box" data-demo="{{ ex.id }}" data-label="{{ ex.name }}">{% if video %}<video src="{{ video }}" controls loop playsinline muted preload="metadata"></video>{% else %}<p class="raid-muted">동작 시연</p>{% endif %}</div>{% endif %}
+    <p class="raid-muted">{{ ex.description }}</p>{% if ex.cautions %}<p class="raid-muted">{{ ex.cautions }}</p>{% endif %}</section>
+    <section class="raid-panel"><h2 style="font-size:15px">{{ ex.name }}</h2><div id="raid-count" class="raid-count">0 / {{ item.reps }}</div><p>{{ '초 유지' if item.unit=='초' else '회 수행' }}</p><p class="raid-muted">세트 필살기 · {{ battle.technique }}</p><p class="raid-muted">이번 세트 최대 {{ battle.delta }} 피해 (콤보 및 남은 보스 HP 반영)</p></section>
+  </div>
+  {% if camera %}
+  <section id="pose-root" class="pose" data-exercise="{{ battle.pose }}" data-time-limit="0" data-lock-exercise="1" data-raid-goal="{{ item.reps }}">
+    <select id="pose-exercise" hidden><option value="{{ battle.pose }}">{{ ex.name }}</option></select><input type="file" id="pose-file" hidden disabled>
+    <div class="raid-actions"><button class="cta" id="pose-camera" type="button">카메라로 공격 시작</button><button class="raid-quiet" id="pose-stop" type="button">이번 세트 중단</button></div>
+    <details><summary>촬영 위치 안내</summary><p>몸의 옆모습과 전신이 보이게 카메라를 고정하세요. 서는 운동은 허리 높이, 바닥 운동은 낮은 위치에서 촬영해요. 준비 자세를 유지하면 3초 후 시작합니다.</p></details>
+    <div class="pose-stage"><video id="pose-video" playsinline muted></video><canvas id="pose-canvas" aria-hidden="true"></canvas><div class="pose-hud"><span id="pose-count" class="pose-count num">0</span><span id="pose-timer" class="pose-timer num">0:00</span></div></div>
+    <p id="pose-feedback" class="pose-feedback" aria-live="polite"></p><p id="pose-status" class="raid-muted" role="status"></p>
+    <form method="post" id="pose-result" action="{{ url_for('workout.set_done') }}" data-raid-submit><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="raid_step" value="{{ battle.step }}"><input type="hidden" name="raid_mode" value="camera"><input type="hidden" name="exercise" value="{{ battle.pose }}">
+      {% for field in ['reps','good_reps','partial_reps','form_score','duration_sec','source','avg_rep_sec','tempo_sd'] %}<input type="hidden" name="{{ field }}" value="">{% endfor %}
+      <button id="pose-save" class="cta" type="submit" disabled>필살기 발동 · 세트 완료</button>
+    </form><a class="raid-link" href="{{ url_for('workout.show',manual=1) }}">카메라가 어려워요 · 수동 기록으로 전환</a>
+  </section>
+  {% else %}
+  <p class="raid-muted">수동 기록 모드 · 실제 수행한 운동만 기록해 주세요. 카메라 판정은 하지 않아요.</p>
+  <div class="raid-actions">{% if item.unit=='초' %}<button id="raid-hold" class="cta" type="button">유지 타이머 시작</button>{% else %}<button id="raid-manual-rep" class="cta" type="button">운동 1회 수행</button>{% endif %}</div>
+  <form method="post" action="{{ url_for('workout.set_done') }}" data-raid-submit><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="raid_step" value="{{ battle.step }}"><input type="hidden" name="raid_mode" value="manual"><button class="cta" type="submit" id="raid-manual-save" disabled>필살기 발동 · 세트 완료</button></form>
+  {% if battle.pose %}<a class="raid-link" href="{{ url_for('workout.show') }}">카메라 모드로 전환</a>{% endif %}
+  {% endif %}
+  <div class="raid-actions"><form method="post" action="{{ url_for('workout.skip') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="raid_step" value="{{ battle.step }}"><button class="raid-quiet" type="submit" style="width:100%">이 운동 건너뛰기</button></form>
+  <form method="post" action="{{ url_for('workout.stop') }}" data-confirm="레이드를 종료할까요? 완료한 세트만 저장돼요."><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="raid_step" value="{{ battle.step }}"><button class="raid-quiet" type="submit" style="width:100%">{{ "재대결 종료" if state.raid_practice else "레이드 종료 · 완료한 세트 저장" }}</button></form></div>
+  <p class="raid-muted">영상은 서버에 전송하지 않아요. 카메라 판정은 실제 자세와 다를 수 있어요. 통증이 있으면 바로 멈추세요.</p>
+</main>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static',filename='js/raid/battle.mjs') }}?v=43"></script>
+{% if camera %}<script type="module" src="{{ url_for('static',filename='js/pose/app.js') }}?v=43"></script>{% endif %}
+<script type="module" src="{{ url_for('static',filename='js/demo/mount.js') }}"></script>
+{% endblock %}

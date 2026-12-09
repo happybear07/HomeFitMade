@@ -3,6 +3,7 @@ from ..clock import today
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 from .. import context as ctx
 from ..logic.recommend import estimate_minutes
+from ..logic.assessment import effective_level
 from ..logic.personalize import EFFORTS, REGIONS, TIMES, options, personalized_routine
 from ..models import PARTS
 from ..logic.preferences import MODES, preference_inputs
@@ -15,10 +16,22 @@ def read_options(values):
     return options(values.get('minutes', 0), values.get('effort', '보통'), values.getlist('excluded'), values.get('mode','기본'))
 
 
+def recommend_for_user(user, part, **opt):
+    records = ctx.records().all()
+    day = today()
+    level = effective_level(user, part)
+    routine, reasons = personalized_routine(level, ctx.user_bmi(user), ctx.exercises().all,
+                                part=part, multiplier=min(user.get('rep_multiplier', 1.0),1.0) if level != user['level'] else user.get('rep_multiplier', 1.0), **opt,
+                                **preference_inputs(user,records,day),
+                                coach_profile=user.get('coach_v3', {}), history=records, today=day,
+                                camera_profile=user.get('camera_coach', {}))
+    if user.get('camera_coach', {}).get('assessment', {}).get('applied'):
+        reasons.insert(0, f'카메라 초기 평가와 운동 경험을 참고한 {part} 추천 단계: {level}')
+    return routine, reasons
+
+
 def current_routine(user, part, **opt):
-    return personalized_routine(user['level'], ctx.user_bmi(user), ctx.exercises().all,
-                                part=part, multiplier=user.get('rep_multiplier', 1.0), **opt,
-                                **preference_inputs(user,ctx.records().all(),today()))[0]
+    return recommend_for_user(user, part, **opt)[0]
 
 
 @bp.get('/routine')
@@ -30,9 +43,7 @@ def show():
     if part not in PART_OPTIONS:
         part = '전신'
     opt = read_options(request.args)
-    routine, reasons = personalized_routine(user['level'], ctx.user_bmi(user), ctx.exercises().all,
-                                            part=part, multiplier=user.get('rep_multiplier', 1.0), **opt,
-                                            **preference_inputs(user,ctx.records().all(),today()))
+    routine, reasons = recommend_for_user(user, part, **opt)
     by_id = ctx.exercises().by_id
     return render_template('routine.html', routine=routine, part=part, parts=PART_OPTIONS, by_id=by_id,
                            minutes=estimate_minutes(routine.items), adjust_reason=user.get('adjust_reason'),

@@ -6,10 +6,12 @@
 import uuid
 
 from ..clock import now, today
-from flask import Blueprint, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from .. import context as ctx
 from ..logic.adjust import next_multiplier
+from ..logic.boss import camera_bonus_ids, raid_state
+from ..logic.live_raid import preview as raid_preview, validate_set, step_key, virtual_record
 from ..logic.calorie import kcal_for_items
 from ..logic.recommend import performed_minutes
 from ..logic.streak import streak_days
@@ -27,9 +29,20 @@ def _state():
     return session.get("workout")
 
 
+def _raid_preview(state):
+    return raid_preview(ctx.records().all(),state,ctx.users().get() or {},today(),
+                        {e.id:e.part for e in ctx.exercises().all})
+
+
 def _save(state: dict, completed: bool) -> None:
     """기록 저장 → 난이도 배율 조정 → 세션 정리."""
     user = ctx.users().get()
+    if state.get('raid_practice'):
+        day=today()
+        result=raid_state([virtual_record(state,user,day)],day,{e.id:e.part for e in ctx.exercises().all})
+        session['raid_practice_result']={'raid':result,'sets':sum(state['done'])}
+        session.pop('workout',None)
+        return
     items = [
         {**it, "sets_planned": it["sets"], "sets_done": state["done"][k], "skipped": k in state["skipped"]}
         for k, it in enumerate(state["items"])
@@ -46,13 +59,16 @@ def _save(state: dict, completed: bool) -> None:
         "date": today().isoformat(),
         "started_at": state["started_at"],
         "completed": completed,
-        "level": user["level"],
+        "level": state.get("level", user["level"]),
         "part": state["part"],
         "multiplier": state["multiplier"],
         "items": items,
         "minutes": performed_minutes(items),
         "calories": round(kcal_for_items(items, ctx.exercises().by_id, user["weight_kg"])),
         "feedback": None,
+        "boss_eligible": True,
+        "boss_live": bool(state.get("raid")),
+        "boss_camera_ids": camera_bonus_ids(user, items, today()) if completed or state.get("raid") else [],
         "personalized": state.get("personalized", False),
     })
     # 짧은/제외 루틴은 일반 루틴의 난이도 증가 근거에서 제외한다.
@@ -72,9 +88,9 @@ def _advance(state: dict) -> str:
     if state["i"] >= len(state["items"]):
         if not any(state["done"]):          # 전부 건너뛰었으면 기록하지 않는다
             session.pop("workout", None)
-            return url_for("home.index")
+            return url_for("boss.page" if state.get("raid") else "home.index")
         _save(state, completed=True)        # 건너뛴 운동이 있어도 끝까지 왔으면 완료(skipped에 남김)
-        return url_for("workout.complete")
+        return url_for("boss.result" if state.get("raid") else "workout.complete")
     session["workout"] = state
     return url_for("workout.rest")
 
@@ -84,17 +100,30 @@ def start():
     user = ctx.users().get()
     if user is None:
         return redirect(url_for("setup.edit"))
+    raid = request.form.get('raid') == '1'
+    practice=False
+    if (_state() or {}).get('raid'):
+        return redirect(url_for('workout.show'))
+    if raid:
+        if _state():
+            flash('진행 중인 운동을 먼저 마무리해 주세요.','error')
+            return redirect(url_for('workout.show'))
+        current = raid_state(ctx.records().all(),today(),{e.id:e.part for e in ctx.exercises().all})
+        practice=bool(current['defeated'])
     part = request.form.get("part", "전신")
     part = part if part in PART_OPTIONS else "전신"
     opt = read_options(request.form)
     routine = current_routine(user, part, **opt)
     if not routine.items:
         return redirect(url_for("routine.show", part=part, **opt))
+    session.pop('raid_practice_result',None)
     session["workout"] = {
         "items": [it.to_session() for it in routine.items],
         "workout_id": uuid.uuid4().hex,
+        "raid": raid,
+        "raid_practice": practice,
         "i": 0, "set": 1, "done": [0] * len(routine.items), "skipped": [],
-        "part": routine.part, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided")),
+        "part": routine.part, "level": routine.level, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided") or user.get('coach_v3', {}).get('enabled') or user.get('camera_coach', {}).get('enabled') or user.get('camera_coach', {}).get('assessment', {}).get('applied')),
         "started_at": now().isoformat(timespec="seconds"),
         "rest_sec": 0,
     }
@@ -108,6 +137,11 @@ def show():
         return redirect(url_for("routine.show"))
     item = state["items"][state["i"]]
     ex = ctx.exercises().by_id[item["id"]]
+    if state.get('raid'):
+        battle=_raid_preview(state)
+        return render_template('boss_battle.html',state=state,item=item,ex=ex,battle=battle,
+                               camera=bool(battle['pose']) and request.args.get('manual')!='1',
+                               video=ctx.video_url(ex.id),sample_video=ctx.video_is_sample(ex.id))
     return render_template("workout.html", state=state, item=item, ex=ex, video=ctx.video_url(ex.id), sample_video=ctx.video_is_sample(ex.id))
 
 
@@ -118,7 +152,18 @@ def set_done():
         return redirect(url_for("routine.show"))
     i = state["i"]
     item = state["items"][i]
+    if state.get('raid'):
+        error=validate_set(state,request.form)
+        if error:
+            flash(error,'error')
+            return redirect(url_for('workout.show'))
     state["done"][i] = min(item["sets"], state["done"][i] + 1)
+    if state.get('raid'):
+        reached=_raid_preview(state)['raid']
+        if reached['defeated']:
+            finished=i==len(state['items'])-1 and state['done'][i]>=item['sets']
+            _save(state,completed=finished)
+            return redirect(url_for('boss.result'))
     state["rest_sec"] = item["rest_sec"]
     if state["done"][i] < item["sets"]:
         state["set"] += 1
@@ -132,6 +177,8 @@ def skip():
     state = _state()
     if not state:
         return redirect(url_for("routine.show"))
+    if state.get('raid') and request.form.get('raid_step')!=step_key(state):
+        return redirect(url_for('workout.show'))
     state["skipped"].append(state["i"])
     state["rest_sec"] = 0
     return redirect(_advance(state))
@@ -140,6 +187,14 @@ def skip():
 @bp.post("/workout/stop")
 def stop():
     state = _state()
+    if state and state.get('raid'):
+        if request.form.get('raid_step')!=step_key(state):
+            return redirect(url_for('workout.show'))
+        if any(state['done']):
+            _save(state,completed=False)
+            return redirect(url_for('boss.result'))
+        session.pop('workout',None)
+        return redirect(url_for('boss.page'))
     if state and any(state["done"]):
         _save(state, completed=False)
         session.pop("last_record_id", None)
@@ -155,6 +210,9 @@ def rest():
     if not state.get("rest_sec"):
         return redirect(url_for("workout.show"))
     item = state["items"][state["i"]]
+    if state.get('raid'):
+        return render_template('boss_rest.html',state=state,item=item,ex=ctx.exercises().by_id[item['id']],
+                               battle=_raid_preview(state),rest_sec=state['rest_sec'])
     return render_template("rest.html", state=state, item=item, ex=ctx.exercises().by_id[item["id"]],
                            rest_sec=state["rest_sec"])
 
@@ -172,7 +230,27 @@ def complete():
         parts[part] = parts.get(part, 0) + 1
     return render_template("complete.html", record=record, parts=parts, count=len(done_items),
                            streak=streak_days(ctx.records().all(), today()), feedback=FEEDBACK,
+                           coach_names={eid:ex.name for eid,ex in by_id.items()},
                            coach=motivation(ctx.records().all(), today(), (ctx.users().get() or {}).get("weekly_goal", 3)))
+
+
+@bp.post("/complete/item-feedback")
+def item_feedback():
+    rid = session.get("last_record_id", "")
+    record = ctx.records().get(rid)
+    if record and record.get('completed'):
+        items = []
+        for item in record['items']:
+            item = dict(item)
+            if item.get('sets_done',0)>0 and not item.get('skipped'):
+                value = request.form.get('effort_'+item['id'])
+                if value in FEEDBACK:
+                    item['effort'] = value
+                elif value == '':
+                    item.pop('effort', None)
+            items.append(item)
+        ctx.records().update(rid, items=items)
+    return redirect(url_for('workout.complete'))
 
 
 @bp.post("/complete/feedback")

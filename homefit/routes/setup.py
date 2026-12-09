@@ -52,6 +52,7 @@ def edit():
         if not errors:
             same_level = user is not None and user["level"] == form["level"]
             ctx.users().save({
+                **(user or {}),
                 "height_cm": height, "weight_kg": weight, "level": form["level"],
                 "weekly_goal": form["weekly_goal"],
                 "mascot": form["mascot"],
@@ -62,7 +63,7 @@ def edit():
                 "adjust_reason": user.get("adjust_reason") if same_level else None,
                 "updated": today().isoformat(),
             })
-            return redirect(url_for("home.index"))
+            return redirect(url_for("camera_coach.assessment" if user is None else "home.index"))
 
     value = None
     try:

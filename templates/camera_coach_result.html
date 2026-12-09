@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back %}
+{% block title %}카메라 측정 결과{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('camera_coach.index')) }}</header>
+<section class="page-title"><h1>{{ label }} 측정 완료</h1><p>30초 동안 관찰한 결과</p></section>
+<section class="section"><div class="card" style="padding:18px;display:grid;gap:12px"><h2>정자세 {{ row.good_reps }}회</h2><p>전체 {{ row.reps }}회 · 정자세 판정 {{ row.form_score }}%</p>
+{% if ghost %}{% set delta=row.good_reps-ghost.good_reps %}<h3>과거의 나: {{ ghost.good_reps }}회</h3><p>{{ '%+d'|format(delta) }}회 · 이전 측정 {{ ghost.date }}</p><p class="small">차이는 측정 조건이나 컨디션에 따라 달라질 수 있어요. 기록을 이기기 위해 무리하지 마세요.</p>{% endif %}
+{% if row.avg_gap is not none %}<p>정자세 성공 간격 평균 {{ row.avg_gap }}초{% if row.sd_gap is not none %} · 간격 표준편차 {{ row.sd_gap }}초{% endif %}</p>{% endif %}
+<h3>시간대별 누적 정자세</h3>
+{% set max_count = [row.good_reps, ghost.good_reps if ghost else 0, 1]|max %}
+<svg viewBox="0 0 320 180" style="width:100%;height:auto" role="img" aria-label="현재 측정과 이전 측정의 누적 정자세 횟수">
+<path d="M30 15 V145 H300" fill="none" stroke="currentColor" opacity=".4"/>
+{% for r in comparison %}<text x="{{ 30+r.seconds*9 }}" y="165" font-size="10" text-anchor="middle" fill="currentColor">{{ r.seconds }}초</text>{% endfor %}
+{% if ghost %}<polyline points="{% for r in comparison %}{{ 30+r.seconds*9 }},{{ 145-125*r.past/max_count }} {% endfor %}" fill="none" stroke="#858585" stroke-width="2" stroke-dasharray="4 3"/>{% endif %}
+<polyline points="{% for r in comparison %}{{ 30+r.seconds*9 }},{{ 145-125*r.current/max_count }} {% endfor %}" fill="none" stroke="#1C7460" stroke-width="3"/>
+{% for r in comparison %}<circle cx="{{ 30+r.seconds*9 }}" cy="{{ 145-125*r.current/max_count }}" r="2.6" fill="#1C7460"/>{% endfor %}
+</svg><p class="small">초록색: 현재{% if ghost %} · 회색 점선: 이전{% endif %} · 5초마다 기록한 누적 성공 횟수</p>
+<p>측정 결과를 내 계정에 저장했어요. 리그 XP와 대결 코인에는 반영하지 않아요.</p><a class="cta" href="{{ url_for('camera_coach.index') }}">내 성장 기록 보기</a><a class="cta cta-ghost" href="{{ url_for('routine.show') }}">오늘의 추천 루틴</a></div></section>
+{% endblock %}

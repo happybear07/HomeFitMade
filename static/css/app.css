@@ -305,7 +305,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .rt-amount span { font-size: 12px; font-weight: 600; color: var(--text-sub); }
 
 /* 홈: 대결·랭크 아이콘 바로가기 (v1.6.1) */
-.quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 14px 6px 12px; margin: 12px 20px 0; }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 14px; padding: 14px 6px 12px; margin: 12px 20px 0; }
 .quick-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); text-decoration: none; }
 .quick-ico { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; transition: transform .15s ease; }
 .quick-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

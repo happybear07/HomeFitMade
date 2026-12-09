@@ -3,6 +3,9 @@ from dataclasses import replace
 from ..models import LEVELS, LEVEL_RANK
 from .recommend import build_routine, work_seconds, _dose
 from .preferences import MODES, rank_score
+from .adaptive import adapt_item, focus, goal_score
+from .camera_coach import dose_cap
+from datetime import date
 
 REGIONS = ('팔·어깨·손목', '다리·무릎·발목', '허리·몸통')
 TIMES = (0, 5, 10, 15, 20, 30)
@@ -39,9 +42,13 @@ def item_seconds(item):
 
 
 def personalized_routine(level, bmi, exercises, part='전신', multiplier=1.0,
-                         minutes=0, effort='보통', excluded=(), mode='기본', preferred=(), avoided=(), recent=None):
+                         minutes=0, effort='보통', excluded=(), mode='기본', preferred=(), avoided=(), recent=None,
+                         coach_profile=None, history=(), today=None, camera_profile=None):
     opt = options(minutes, effort, excluded, mode)
     recent = recent or {}
+    coach_profile = coach_profile or {}
+    adaptive = bool(coach_profile.get('enabled'))
+    today = today or date.today()
     excluded = set(opt['excluded'])
     light = opt['effort'] == '가볍게'
     if light:
@@ -49,14 +56,14 @@ def personalized_routine(level, bmi, exercises, part='전신', multiplier=1.0,
     candidates = [e for e in exercises if not excluded.intersection(LOAD_REGIONS.get(e.id, ALL))
                   and e.id not in avoided
                   and not (e.is_high_load and (light or excluded))]
-    if bmi >= 25 and (excluded or avoided or preferred or opt['mode'] != '기본'):
+    if bmi >= 25 and (excluded or avoided or preferred or opt['mode'] != '기본' or adaptive):
         candidates = [e for e in candidates if not e.is_high_load]
     result = build_routine(level, bmi, candidates, part=part,
                            multiplier=min(multiplier, 1.0) if light else multiplier)
     reasons = []
     if avoided:
         reasons.append('비선호 운동을 후보에서 제외했어요.')
-    if preferred or opt['mode'] == '다양하게':
+    if preferred or opt['mode'] == '다양하게' or adaptive:
         by_id = {e.id:e for e in candidates}
         used = set()
         items = []
@@ -66,17 +73,35 @@ def personalized_routine(level, bmi, exercises, part='전신', multiplier=1.0,
                     and LEVEL_RANK[e.level] <= LEVEL_RANK[level]
                     and not (bmi>=25 and e.is_high_load)]
             if not pool: continue
-            best = max(pool, key=lambda e: (rank_score(e,level,base.id,preferred,recent,opt['mode']),e.id==base.id))
+            best = max(pool, key=lambda e: (rank_score(e,level,base.id,preferred,recent,opt['mode']) + (goal_score(e,coach_profile) if adaptive else 0),e.id==base.id))
             used.add(best.id)
             items.append(_dose(best,level,result.multiplier))
         ids = {it.id for it in items}
         result = replace(result,items=items,short=result.short or len(items)<len(result.items),
                          substitutions=[(a,b) for a,b in result.substitutions if b in ids])
-        reasons.append('즐겨찾기와 최근 14일 운동 이력을 반영한 적합도 점수로 같은 부위 안에서 추천했어요.' if opt['mode']=='다양하게' else '즐겨찾기 운동에 우선 점수를 주었어요.')
+        if preferred or opt['mode']=='다양하게':
+            reasons.append('즐겨찾기와 최근 14일 운동 이력을 반영한 적합도 점수로 같은 부위 안에서 추천했어요.' if opt['mode']=='다양하게' else '즐겨찾기 운동에 우선 점수를 주었어요.')
+    if adaptive:
+        reasons.append(focus(coach_profile)[2])
+        adjusted = []
+        lookup = {e.id:e for e in candidates}
+        for item in result.items:
+            changed, why = adapt_item(item, lookup[item.id], history, today, light=light or bool(excluded) or bool(opt['minutes']))
+            adjusted.append(changed)
+            if why:
+                reasons.append(why)
+        result = replace(result, items=adjusted)
     if excluded:
         reasons.append('선택한 부위와 부담·지지 영역이 겹치는 운동을 제외했어요.')
     if light:
         reasons.append('가벼운 모드: 난이도를 낮추고 관절 부담이 높은 운동을 제외했어요.')
+    if camera_profile and camera_profile.get('enabled'):
+        adjusted = []
+        for item in result.items:
+            reps, why = dose_cap(item, camera_profile, today)
+            adjusted.append(replace(item, reps=reps))
+            if why: reasons.append(f'{next(e.name for e in candidates if e.id == item.id)}: {why}')
+        result = replace(result, items=adjusted)
     if opt['minutes']:
         remaining = opt['minutes']*60
         chosen = []

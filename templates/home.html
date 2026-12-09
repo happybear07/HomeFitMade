@@ -43,7 +43,7 @@
 
 {% if account %}<div class="hf-account-link"><span>{{ account.username }}님</span><a href="{{ url_for('account.settings') }}">계정 · 개인정보</a></div>{% endif %}
 {# 대결·랭크 바로가기: 글 대신 아이콘 타일 한 줄. 자세한 설명은 aria-label(화면 읽기)에 둔다 #}
-<nav class="card quick" aria-label="대결과 랭크">
+<nav class="card quick" aria-label="대결 · 랭크 · 카메라 바로가기">
   <a class="quick-item" href="{{ url_for('battle.lobby') }}" aria-label="실시간 랜덤 대결: 모르는 사람과 동시에 겨루고 랭킹을 올려요">
     <span class="quick-ico" style="background: #D8F7EE; color: #1C7460">
       <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg>
@@ -63,6 +63,12 @@
     <span class="quick-lbl">리그</span>
   </a>
   {% endif %}
+  <a class="quick-item" href="{{ url_for('boss.page') }}" aria-label="주간 보스 레이드: 운동으로 보스 HP를 깎고 코인 · XP · 칭호를 얻어요">
+    <span class="quick-ico" style="background: #FCEBDD; color: #C2612B">
+      <svg viewBox="0 0 24 24"><path d="M14.5 3.5H20v5.5L9.5 19.5l-5-5z"/><path d="m7 12 5 5M4 20l2.5-2.5M3.5 15.5l5 5"/></svg>
+    </span>
+    <span class="quick-lbl">보스</span>
+  </a>
   <a class="quick-item" href="{{ url_for('pose.page') }}" aria-label="자세 분석: 카메라로 개수와 자세를 봐요">
     <span class="quick-ico" style="background: #F6E9E3; color: #A8735C">
       <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
@@ -75,8 +81,21 @@
     </span>
     <span class="quick-lbl">내기</span>
   </a>
+  <a class="quick-item" href="{{ url_for('camera_coach.assessment') }}" aria-label="나의 운동 능력 평가: 카메라 3종 측정으로 부위별 추천 단계를 정해요">
+    <span class="quick-ico" style="background: #D8F7EE; color: #1C7460">
+      <svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg>
+    </span>
+    <span class="quick-lbl">평가</span>
+  </a>
+  <a class="quick-item" href="{{ url_for('camera_coach.index') }}" aria-label="카메라 성장 연구소: 30초 측정, 과거의 나와 실시간 대결, 맞춤 추천">
+    <span class="quick-ico" style="background: #E8EAF4; color: #4A5899">
+      <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 15.5l4-4 3 3 5-6"/><path d="M14.5 8.5H18V12"/></svg>
+    </span>
+    <span class="quick-lbl">성장</span>
+  </a>
 </nav>
 {% include "coach_card.html" %}
+<section class="card hf-panel"><strong>맞춤 코치 3.0</strong><p class="small">체성분 · 운동별 수행 분석 · 주간 계획</p><a class="hf-link" href="{{ url_for('coach.index') }}">내 맞춤 코치 열기</a></section>
 {% if game %}{% include 'game_card.html' %}{% endif %}
 
 <section class="section">
