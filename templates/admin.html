@@ -8,6 +8,9 @@
   <p>운동마다 직접 찍은 영상을 올려요</p>
 </section>
 
+{% if not config.get('ALLOW_VIDEO_UPLOAD', True) %}
+<p class="card small" style="margin:0 20px 12px;padding:12px 16px">배포 서버에서는 업로드가 꺼져 있어요. 영상은 저장소에 넣어 함께 배포해요(docs/DEPLOY-render.md).</p>
+{% endif %}
 <form class="card upload" method="post" enctype="multipart/form-data" action="{{ url_for('admin.upload') }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <div style="display: flex; flex-direction: column; gap: 6px">
@@ -48,11 +51,4 @@
 </section>
 {% endblock %}
 {% block scripts %}
-<script>
-  // 고른 파일 이름을 보여 준다
-  document.getElementById('file').addEventListener('change', function (e) {
-    var f = e.target.files[0];
-    document.getElementById('file-name').textContent = f ? f.name : '영상 파일 선택';
-  });
-</script>
 {% endblock %}

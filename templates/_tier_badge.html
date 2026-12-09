@@ -1,0 +1,8 @@
+{# 리그 티어 배지(방패 모양). league.html, home.html에서 씀 #}
+{% macro badge(t, size=48, dim=false) -%}
+<svg class="tier-badge{{ ' is-dim' if dim }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 48 48" role="img" aria-label="{{ t.name }} 티어">
+  <path d="M24 3 L42 10 V24 C42 35 34 42 24 45 C14 42 6 35 6 24 V10 Z" fill="{{ t.color }}" stroke="{{ t.ink }}" stroke-opacity=".35" stroke-width="2"/>
+  <path d="M24 9 L36 14 V24 C36 31.5 31 36.5 24 39 C17 36.5 12 31.5 12 24 V14 Z" fill="#FFFFFF" fill-opacity=".28"/>
+  <text x="24" y="30" text-anchor="middle" font-size="17" font-weight="800" fill="{{ t.ink }}">{{ t.index + 1 }}</text>
+</svg>
+{%- endmacro %}

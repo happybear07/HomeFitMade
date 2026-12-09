@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}실시간 대결 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('battle.ranking') }}">랭킹</a></header>
+<section class="page-title">
+  <h1>실시간 랜덤 대결</h1>
+  <p>모르는 사람과 <b>{{ time_limit }}초</b> 동안 동시에 겨뤄요. 상대 개수가 실시간으로 보이고, <b>정자세 개수</b>가 많은 쪽이 이겨요.</p>
+</section>
+<main class="pose">
+  <a class="card battle-me" href="{{ url_for('battle.ranking') }}">
+    {% for r in by_exercise %}
+    <div><span class="num big">{{ r.rating }}</span><span class="small">{{ r.label }} · {{ (r.rank ~ '위') if r.rank else '순위 없음' }}</span></div>
+    {% endfor %}
+    <div><span class="num big">{{ overall.rating }}</span><span class="small">종합 · {{ (overall.rank ~ '위') if overall.rank else '순위 없음' }}</span></div>
+  </a>
+  <p class="small battle-record">전체 {{ overall.wins }}승 {{ overall.losses }}패 {{ overall.draws }}무 · 점수는 종목마다 따로 쌓여요.</p>
+
+  {% if current %}
+  <a class="card pose-row battle-current" href="{{ url_for('battle.room', bid=current.id) }}">
+    <div><strong>진행 중인 대결이 있어요</strong><span class="small">눌러서 돌아가기</span></div>
+    <span class="chip chip-mint">입장</span>
+  </a>
+  {% else %}
+  <form class="card pose-form" id="battle-find" data-queue-url="{{ url_for('battle.queue') }}" data-leave-url="{{ url_for('battle.leave') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>운동<select name="exercise">{% for r in by_exercise %}<option value="{{ r.key }}">{{ r.label }} · 내 점수 {{ r.rating }}</option>{% endfor %}</select></label>
+    <button class="cta" type="submit" id="battle-go">랜덤 상대 찾기</button>
+    <div class="battle-wait" id="battle-wait" hidden>
+      <span class="battle-spinner" aria-hidden="true"></span>
+      <p><strong>상대를 찾는 중</strong> <span class="num" id="battle-wait-time">0:00</span><br>
+         <span class="small">같은 운동을 고른 사람과 이어져요. 이 화면을 켜 두세요.</span></p>
+      <button class="cta cta-ghost" type="button" id="battle-cancel">그만 찾기</button>
+    </div>
+    <p class="small battle-msg" id="battle-msg" role="status"></p>
+    <p class="small">코인은 걸지 않아요. 이기면 그 종목의 랭킹 점수가 오르고 지면 내려가요. 둘 다 준비하지 않거나 기록이 없으면 점수는 그대로예요.</p>
+  </form>
+  {% endif %}
+
+  <section class="section">
+    <div class="section-head"><h2>최근 대결</h2><a class="more" href="{{ url_for('battle.ranking') }}">랭킹 보기</a></div>
+    {% if not history %}<p class="small">아직 대결 기록이 없어요.</p>{% endif %}
+    {% for h in history %}
+    <a class="card pose-row" href="{{ url_for('battle.room', bid=h.id) }}">
+      <div><strong>{{ h.label }}</strong><span class="small">상대: {{ h.other_name }}</span></div>
+      <span class="chip {{ 'chip-mint' if h.result == 'win' else 'chip-white' }}">
+        {% if not h.result %}진행 중{% elif h.result == 'win' %}승리{% elif h.result == 'lose' %}패배{% elif h.result == 'draw' %}무승부{% else %}취소{% endif %}
+        {% if h.rating %} · {{ '%+d' % h.rating }}점{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/battle/lobby.js') }}"></script>
+{% endblock %}

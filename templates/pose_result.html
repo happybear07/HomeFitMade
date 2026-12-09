@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}분석 결과 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('pose.page')) }}</header>
+<section class="page-title"><h1>{{ label }} 분석 결과</h1><p>연습 결과는 저장하지 않아요.</p></section>
+<main class="pose">
+  <div class="pose-score card">
+    <div><span class="num big">{{ result.good_reps }}</span><span class="small">정자세</span></div>
+    <div><span class="num big">{{ result.reps }}</span><span class="small">전체 개수</span></div>
+    <div><span class="num big">{{ result.form_score }}</span><span class="small">자세 점수</span></div>
+  </div>
+  {% if tempo.avg is not none %}
+  <p class="pose-verdict">평균 템포 {{ '%.1f' % tempo.avg }}초/회{% if tempo.sd is not none %} · 리듬 흔들림 ±{{ '%.1f' % tempo.sd }}초{% endif %}</p>
+  {% endif %}
+  {% if league_xp %}<p class="pose-verdict"><a href="{{ url_for('league.page') }}">주간 리그 +{{ league_xp }} XP</a></p>{% endif %}
+  <p class="small">덜 내려간 반복 {{ result.partial_reps }}번은 세지 않았어요. 걸린 시간 {{ result.duration_sec | float | round | int }}초.</p>
+  <div class="pose-buttons">
+    <a class="cta" href="{{ url_for('pose.page') }}">다시 해 보기</a>
+    <a class="cta cta-ghost" href="{{ url_for('battle.lobby') }}">실시간 대결하기</a>
+  </div>
+</main>
+{% endblock %}

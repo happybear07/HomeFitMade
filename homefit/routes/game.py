@@ -1,5 +1,5 @@
 """Quests and cosmetic items, scoped to the signed-in account."""
-from datetime import date
+from ..clock import today
 from flask import Blueprint, g, render_template, request, redirect, url_for, flash
 from .account import store
 from .. import context as ctx
@@ -17,7 +17,7 @@ def register(app):
         account=g.get('account')
         if not account or request.endpoint not in ('home.index','workout.complete','game.shop'):
             return {}
-        data=store().game(account['id'],date.today(),part_map())
+        data=store().game(account['id'],today(),part_map())
         colors={slot:ITEMS[sku]['color'] for slot,sku in data['equipped'].items() if sku in ITEMS}
         return {'game':data,'item_catalog':ITEMS,'equipped_colors':colors}
 
@@ -26,7 +26,7 @@ def shop(): return render_template('game_shop.html',preview_levels=[growth(i) fo
 
 @bp.post('/shop/buy')
 def buy():
-    error=store().buy(g.account['id'],request.form.get('sku',''),date.today(),part_map())
+    error=store().buy(g.account['id'],request.form.get('sku',''),today(),part_map())
     flash(error or '아이템을 구매했어요! 착용해 보세요.','error' if error else 'ok')
     return redirect(url_for('game.shop'))
 

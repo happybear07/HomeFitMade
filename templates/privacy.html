@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}개인정보 처리방침 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('account.signup')) }}</header>
+<section class="page-title"><h1>개인정보 처리방침</h1><p>홈핏 메이트는 수업 프로젝트로 만든 서비스예요.</p></section>
+<main class="card hf-panel" style="margin:0 20px 24px">
+  <h2>모으는 정보</h2>
+  <p class="small">아이디, 비밀번호(복원할 수 없는 해시로만 저장), 키·몸무게·운동 경험·주간 목표, 운동 기록, 내기 결과(개수·자세 점수), 상점 아이템.</p>
+  <h2>쓰는 곳</h2>
+  <p class="small">운동 루틴 추천, BMI·칼로리 계산, 기록·성장 화면, 내기 승패 계산에만 써요. 광고나 다른 회사에 주지 않아요.</p>
+  <h2>건강 관련 정보</h2>
+  <p class="small">키·몸무게는 건강과 관련된 정보로 볼 수 있어서 가입할 때 따로 동의를 받고, 서버에는 암호화해서 저장해요.</p>
+  <h2>카메라 영상</h2>
+  <p class="small">자세 분석은 이 기기의 브라우저 안에서만 해요. 영상은 서버로 보내지 않고 저장하지도 않아요. 서버에는 개수와 점수 숫자만 가요.</p>
+  <h2>보관 기간과 삭제</h2>
+  <p class="small">계정을 지우면 서버의 프로필·기록·아이템이 바로 지워져요(계정 화면 → 계정 삭제). 내 데이터는 계정 화면에서 언제든 내려받을 수 있어요. 이미 참가한 내기에는 상대방 기록 확인을 위해 결과 숫자만 남아요.</p>
+  <h2>문의</h2>
+  <p class="small">조 간장고장고장장(고의찬, 강군호, 장선민). 수업 게시판으로 연락해 주세요.</p>
+</main>
+{% endblock %}

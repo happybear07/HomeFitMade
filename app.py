@@ -2,7 +2,9 @@
 
 실행: uv run app.py  → 브라우저에서 http://127.0.0.1:5000
 """
-from homefit import create_app
+from homefit import config, create_app
+
+config.load_env_file()   # .env 파일이 있으면 환경 변수로 읽는다(이미 있는 값은 그대로)
 
 app = create_app()
 

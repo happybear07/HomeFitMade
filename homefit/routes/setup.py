@@ -1,6 +1,6 @@
 """S1 정보 입력 (A-1~A-6)"""
-from datetime import date
 
+from ..clock import today
 from flask import Blueprint, redirect, render_template, request, url_for
 
 from .. import config
@@ -55,7 +55,7 @@ def edit():
                 # 난이도를 바꾸면 자동 조정 배율은 처음(1.0)부터 다시 시작
                 "rep_multiplier": user.get("rep_multiplier", 1.0) if same_level else 1.0,
                 "adjust_reason": user.get("adjust_reason") if same_level else None,
-                "updated": date.today().isoformat(),
+                "updated": today().isoformat(),
             })
             return redirect(url_for("home.index"))
 

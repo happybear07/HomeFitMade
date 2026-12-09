@@ -120,8 +120,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .hero h1 span { display: block; }
 .hero p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-sub); }
 .bear-circle { position: relative; flex: none; width: 112px; height: 112px; border-radius: 50%; overflow: hidden; }
-.bear-circle img { position: absolute; left: -8px; top: 2px; width: 128px; height: 128px; }
-.bear-circle.fallen img { top: -24px; }
+.bear-circle img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .section { margin: 16px 20px 0; }
 .section-head { display: flex; align-items: center; justify-content: space-between; }
 .section-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
@@ -166,7 +165,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 /* S5 완료 */
 .done-head { background: var(--brand); border-radius: 0 0 var(--radius-sheet) var(--radius-sheet); padding: 32px 20px 64px; display: flex; justify-content: center; }
 .done-bear { position: relative; width: 156px; height: 156px; border-radius: 50%; background: var(--cta); overflow: hidden; box-shadow: 0 12px 28px rgba(0, 0, 0, .22); }
-.done-bear img { position: absolute; left: -2px; top: 6px; width: 160px; height: 160px; }
+.done-bear img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .summary { position: relative; margin: -44px 20px 0; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
 .summary h1 { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 800; letter-spacing: -0.03em; }
 .summary h1 > span { display: block; }
@@ -221,3 +220,13 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .message { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px 20px; text-align: center; }
 .message h1 { margin: 0; font-size: 22px; font-weight: 800; }
 .message p { margin: 0; color: var(--text-sub); }
+
+/* 3D 동작 그림 (static/js/demo) */
+.video-box.has-demo, .demo-slot.has-demo { background: linear-gradient(165deg, #FBFAF8, #E6E1DE); }
+.has-demo > video, .has-demo > .empty, .has-demo > p { display: none; }
+.demo-slot { position: relative; border-radius: 16px; overflow: hidden; }
+.demo-slot.has-demo { height: 210px; margin: 8px 0; }
+.demo-stage { position: absolute; inset: 0; cursor: pointer; }
+.demo-stage canvas { width: 100%; height: 100%; display: block; }
+.demo-tag { position: absolute; left: 12px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: rgba(255, 255, 255, .88); color: var(--text); font-size: 12px; font-weight: 700; pointer-events: none; }
+.demo-tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #32B291; }

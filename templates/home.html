@@ -38,7 +38,7 @@
     {% endif %}
   </div>
   <div class="bear-circle {{ mood }}" style="background: {{ {'happy': '#D8F7EE', 'sad': '#ECE7E6', 'angry': '#FDECEA', 'fallen': '#E6E1E0'}[mood] }}">
-    <img src="{{ url_for('static', filename='img/bear/' ~ mood ~ '.svg') }}" alt="{{ {'happy': '웃는 곰', 'sad': '시무룩한 곰', 'angry': '화난 곰', 'fallen': '엎드려 잠든 곰'}[mood] }}">
+    <img src="{{ url_for('static', filename='img/bear/' ~ mood ~ '.webp') }}" alt="{{ {'happy': '웃는 곰', 'sad': '시무룩한 곰', 'angry': '화난 곰', 'fallen': '지쳐서 쓰러진 곰'}[mood] }}">
   </div>
 </section>
 
@@ -69,6 +69,18 @@
       <span>{{ routine.level }} · 운동 {{ routine['items'] | length }}개</span>
       <strong>약 {{ minutes | minutes }}</strong>
     </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>자세 분석 · 내기</h2></div>
+  <div class="home-play">
+    <a class="card" href="{{ url_for('pose.page') }}"><strong>개수 세기</strong><span class="small">카메라로 푸시업·스쿼트 개수와 자세를 봐요</span></a>
+    <a class="card" href="{{ url_for('pose.challenges') }}"><strong>친구와 내기</strong><span class="small">코인을 걸고 정자세 개수로 겨뤄요</span></a>
+    <a class="card home-battle" href="{{ url_for('battle.lobby') }}"><strong>실시간 랜덤 대결</strong><span class="small">모르는 사람과 동시에 겨루고 랭킹을 올려요</span></a>
+    {% if league %}{% from "_tier_badge.html" import badge %}
+    <a class="card home-battle home-league" href="{{ url_for('league.page') }}">{{ badge(league.tier, 40) }}<strong>주간 리그 · {{ league.tier.name }}</strong><span class="small">{% if league.joined %}이번 주 {{ league.xp }} XP · 순위 보기{% else %}이번 주 첫 운동으로 리그에 참가해요{% endif %}</span></a>
+    {% endif %}
   </div>
 </section>
 

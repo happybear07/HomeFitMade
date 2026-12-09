@@ -1,0 +1,16 @@
+{
+  "name": "홈핏 메이트",
+  "short_name": "홈핏",
+  "description": "집에서 하는 맨몸운동 루틴과 곰 마스코트 핏이",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F0EBEA",
+  "theme_color": "#32B291",
+  "icons": [
+    {"src": "/static/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/img/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

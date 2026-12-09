@@ -6,7 +6,7 @@
 {% set total = state['items'] | length %}
 {% set r = 104 %}{% set circ = 653.5 %}
 <header class="run-head">
-  <form method="post" action="{{ url_for('workout.stop') }}" onsubmit="return confirm('운동을 그만할까요? 지금까지 한 세트는 기록돼요.')">
+  <form method="post" action="{{ url_for('workout.stop') }}" data-confirm="운동을 그만할까요? 지금까지 한 세트는 기록돼요.">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <button class="icon-btn" type="submit" aria-label="그만하기">{{ icon('close', 22) }}</button>
   </form>
@@ -24,7 +24,7 @@
     </svg>
     <div class="center">
       <span class="label">휴식</span>
-      <span class="time num" id="rest-time" aria-live="polite">{{ rest_sec // 60 }}:{{ '%02d' | format(rest_sec % 60) }}</span>
+      <span class="time num" id="rest-time" data-seconds="{{ rest_sec }}" aria-live="polite">{{ rest_sec // 60 }}:{{ '%02d' | format(rest_sec % 60) }}</span>
     </div>
   </div>
 </section>
@@ -46,13 +46,4 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/timer.js') }}"></script>
-<script>
-  HomefitTimer.restTimer({
-    seconds: {{ rest_sec }},
-    display: document.getElementById('rest-time'),
-    ring: document.getElementById('ring'),
-    circumference: 653.5,   // 2π × 104 (위 원의 반지름)
-    nextUrl: document.getElementById('next').href,
-  });
-</script>
 {% endblock %}

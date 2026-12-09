@@ -4,7 +4,7 @@
   → 경로 조작(../) 문제가 생기지 않고, exercises.json을 다시 쓸 필요가 없다.
 - 50MB 제한은 app.config["MAX_CONTENT_LENGTH"]가 막고(413), 여기서는 확장자와 mp4 시그니처를 본다.
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_from_directory, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 
 from .. import config
 from .. import context as ctx
@@ -30,6 +30,10 @@ def upload():
     exercise_id = request.form.get("exercise_id", "")
     file = request.files.get("video")
     back = url_for("admin.videos", ex=exercise_id)
+    if not current_app.config.get("ALLOW_VIDEO_UPLOAD", True):
+        # 배포 서버(Render 무료)의 디스크는 재시작하면 지워진다. 영상은 저장소에 넣어 함께 배포한다(docs/DEPLOY-render.md).
+        flash("배포 서버에서는 영상을 올릴 수 없어요. 영상은 저장소에 넣어 함께 배포해 주세요.", "error")
+        return redirect(back)
     if exercise_id not in ctx.exercises().by_id:
         flash("운동을 골라 주세요.", "error")
         return redirect(back)

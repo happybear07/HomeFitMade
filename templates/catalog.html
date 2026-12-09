@@ -16,7 +16,9 @@
     <div style="display:grid;gap:8px;margin-top:10px">
       <span class="chip chip-white">관절 부담 {{ ex.joint_load }}</span>
       {% set video=video_url(ex.id) %}
-      {% if video %}<video controls preload="none" playsinline style="width:100%" src="{{ video }}"></video>{% if video_sample(ex.id) %}<p class="small">도식 시연용 영상 · 실제 운동 자세 검증을 거치지 않았어요.</p>{% endif %}{% else %}<p class="small">시범 영상은 관리자에서 등록할 수 있어요.</p>{% endif %}
+      {% set sample=video and video_sample(ex.id) %}
+      <div class="demo-slot"{% if not video or sample %} data-demo="{{ ex.id }}" data-label="{{ ex.name }}"{% endif %}>{% if video %}<video controls preload="none" playsinline style="width:100%" src="{{ video }}"></video>{% else %}<p class="small">시범 영상은 관리자에서 등록할 수 있어요.</p>{% endif %}</div>
+      {% if sample %}<p class="small" data-demo-note="{{ ex.id }}">도식 시연용 영상 · 실제 운동 자세 검증을 거치지 않았어요.</p>{% endif %}
       <p>{{ ex.description }}</p><p class="small">{{ ex.cautions }}</p>
       {% if account and profile %}<div class="hf-preferences">
       {% for value,label in [('favorite','즐겨찾기'),('avoid','추천 제외'),('clear','설정 해제')] %}
@@ -27,4 +29,7 @@
   </details>
   {% else %}<p>조건에 맞는 운동이 없어요.</p>{% endfor %}
 </section>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/demo/mount.js') }}"></script>
 {% endblock %}

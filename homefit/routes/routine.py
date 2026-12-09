@@ -1,10 +1,10 @@
 """S3 루틴 추천: 기존 추천 + 시간·컨디션·부위 제외 및 운동 도감."""
+from ..clock import today
 from flask import Blueprint, redirect, render_template, request, url_for
 from .. import context as ctx
 from ..logic.recommend import estimate_minutes
 from ..logic.personalize import EFFORTS, REGIONS, TIMES, options, personalized_routine
 from ..models import PARTS
-from datetime import date
 from ..logic.preferences import MODES, preference_inputs
 
 bp = Blueprint('routine', __name__)
@@ -18,7 +18,7 @@ def read_options(values):
 def current_routine(user, part, **opt):
     return personalized_routine(user['level'], ctx.user_bmi(user), ctx.exercises().all,
                                 part=part, multiplier=user.get('rep_multiplier', 1.0), **opt,
-                                **preference_inputs(user,ctx.records().all(),date.today()))[0]
+                                **preference_inputs(user,ctx.records().all(),today()))[0]
 
 
 @bp.get('/routine')
@@ -32,7 +32,7 @@ def show():
     opt = read_options(request.args)
     routine, reasons = personalized_routine(user['level'], ctx.user_bmi(user), ctx.exercises().all,
                                             part=part, multiplier=user.get('rep_multiplier', 1.0), **opt,
-                                            **preference_inputs(user,ctx.records().all(),date.today()))
+                                            **preference_inputs(user,ctx.records().all(),today()))
     by_id = ctx.exercises().by_id
     return render_template('routine.html', routine=routine, part=part, parts=PART_OPTIONS, by_id=by_id,
                            minutes=estimate_minutes(routine.items), adjust_reason=user.get('adjust_reason'),

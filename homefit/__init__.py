@@ -1,6 +1,7 @@
 """앱 조립: 설정 → 데이터 검사 → 저장소 준비 → 블루프린트 등록."""
 from __future__ import annotations
 
+import mimetypes
 import secrets
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +14,13 @@ from .storage import jsonfile
 from .validate import validate_exercises
 
 
+# 윈도우는 레지스트리 설정에 따라 .js를 text/plain으로 보내는 경우가 있다. 그러면 nosniff 헤더 때문에
+# 브라우저가 스크립트(타이머, 자세 분석)를 실행하지 않으므로 형식을 직접 정해 둔다.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
+
 def _secret_key(data_dir: Path) -> str:
     path = data_dir / config.SECRET_FILE
     if not path.exists():
@@ -23,13 +31,19 @@ def _secret_key(data_dir: Path) -> str:
 
 def create_app(overrides: dict | None = None) -> Flask:
     """overrides: 테스트에서 DATA_DIR, VIDEO_DIR 등을 임시 폴더로 바꿀 때 쓴다."""
-    settings = {"DATA_DIR": config.DATA_DIR, "VIDEO_DIR": config.VIDEO_DIR, **(overrides or {})}
+    settings = {"DATA_DIR": config.DATA_DIR, "VIDEO_DIR": config.VIDEO_DIR,
+                **config.env_settings(), **(overrides or {})}
     data_dir, video_dir = Path(settings["DATA_DIR"]), Path(settings["VIDEO_DIR"])
 
     app = Flask(__name__, template_folder=str(config.TEMPLATE_DIR), static_folder=str(config.STATIC_DIR))
     app.config.update(settings)
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_MB * 1024 * 1024   # 넘으면 Flask가 413을 낸다
-    app.secret_key = _secret_key(data_dir)
+    if settings.get("SECRET_KEY"):
+        app.secret_key = settings["SECRET_KEY"]
+    elif settings.get("PRODUCTION"):
+        raise SystemExit("배포 환경에는 SECRET_KEY 환경 변수가 필요해요(docs/DEPLOY-render.md 참고).")
+    else:
+        app.secret_key = _secret_key(data_dir)
 
     # 운동 데이터가 틀리면 여기서 멈춘다(NFR-4)
     raw = load_json(data_dir / config.EXERCISE_FILE, None)
@@ -45,13 +59,16 @@ def create_app(overrides: dict | None = None) -> Flask:
         video_dir=video_dir,
     )
 
+    from . import security
+    security.register(app)
+
     from .routes import account, game
     account.register(app)
     game.register(app)
     views.register(app)
 
-    from .routes import admin, home, records, routine, setup, workout
-    for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp):
+    from .routes import admin, battle, home, league, pose, pwa, records, routine, setup, workout
+    for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp, pose.bp, battle.bp, league.bp, pwa.bp):
         app.register_blueprint(bp)
 
     @app.before_request

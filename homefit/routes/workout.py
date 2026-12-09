@@ -3,9 +3,9 @@
 진행 상태는 session["workout"]에 둔다. 모든 POST는 처리 후 리다이렉트한다(새로고침 중복 방지).
 기록은 마지막 세트를 끝낸 POST(또는 그만하기)에서 한 번만 저장한다.
 """
-from datetime import date, datetime
 import uuid
 
+from ..clock import now, today
 from flask import Blueprint, redirect, render_template, request, session, url_for
 
 from .. import context as ctx
@@ -15,6 +15,8 @@ from ..logic.recommend import performed_minutes
 from ..logic.streak import streak_days
 from .routine import PART_OPTIONS, current_routine, read_options
 from ..logic.motivation import motivation
+from ..logic import league as league_rules
+from . import league
 
 bp = Blueprint("workout", __name__)
 
@@ -41,7 +43,7 @@ def _save(state: dict, completed: bool) -> None:
         return
     record = ctx.records().append({
         **({'id':rid} if rid else {}),
-        "date": date.today().isoformat(),
+        "date": today().isoformat(),
         "started_at": state["started_at"],
         "completed": completed,
         "level": user["level"],
@@ -60,6 +62,7 @@ def _save(state: dict, completed: bool) -> None:
         ctx.users().save({**user, "rep_multiplier": new_mult, "adjust_reason": reason})
     session.pop("workout", None)
     session["last_record_id"] = record["id"]
+    league.award(f"workout:{record['id']}", league_rules.workout_xp(record))   # 주간 리그 XP
 
 
 def _advance(state: dict) -> str:
@@ -92,7 +95,7 @@ def start():
         "workout_id": uuid.uuid4().hex,
         "i": 0, "set": 1, "done": [0] * len(routine.items), "skipped": [],
         "part": routine.part, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided")),
-        "started_at": datetime.now().isoformat(timespec="seconds"),
+        "started_at": now().isoformat(timespec="seconds"),
         "rest_sec": 0,
     }
     return redirect(url_for("workout.show"))
@@ -168,8 +171,8 @@ def complete():
         part = by_id[it["id"]].part if it["id"] in by_id else "기타"
         parts[part] = parts.get(part, 0) + 1
     return render_template("complete.html", record=record, parts=parts, count=len(done_items),
-                           streak=streak_days(ctx.records().all(), date.today()), feedback=FEEDBACK,
-                           coach=motivation(ctx.records().all(), date.today(), (ctx.users().get() or {}).get("weekly_goal", 3)))
+                           streak=streak_days(ctx.records().all(), today()), feedback=FEEDBACK,
+                           coach=motivation(ctx.records().all(), today(), (ctx.users().get() or {}).get("weekly_goal", 3)))
 
 
 @bp.post("/complete/feedback")

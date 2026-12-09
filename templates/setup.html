@@ -90,14 +90,4 @@
 </form>
 {% endblock %}
 {% block scripts %}
-<script>
-  // 고른 난이도의 설명으로 바꿔 보여 준다
-  (function () {
-    var hint = document.getElementById('level-hint');
-    var hints = JSON.parse(hint.dataset.hints);
-    document.querySelectorAll('input[name="level"]').forEach(function (r) {
-      r.addEventListener('change', function () { hint.textContent = hints[r.value] || ''; });
-    });
-  })();
-</script>
 {% endblock %}

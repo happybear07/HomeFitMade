@@ -2,6 +2,7 @@
 import math
 from datetime import date
 
+from ..clock import today as clock_today
 from flask import Blueprint, render_template, request
 
 from .. import context as ctx
@@ -39,7 +40,7 @@ def _donut(sets: dict[str, int]) -> list[dict]:
 
 @bp.get("/records")
 def show():
-    today = date.today()
+    today = clock_today()
     year, month = _month(request.args.get("month"), today)
     all_records = ctx.records().all()
     in_month = [r for r in all_records if r["date"].startswith(f"{year:04d}-{month:02d}")]

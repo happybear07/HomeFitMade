@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}자세 분석 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">
+  {{ back(url_for('pose.detail', code=ch.code) if ch else url_for('home.index')) }}
+  <a class="top-link" href="{{ url_for('battle.lobby') }}">실시간 대결</a>
+</header>
+<section class="page-title">
+  <h1>{% if ch %}{{ exercises[exercise] }} 내기 도전{% else %}자세 분석 카운터{% endif %}</h1>
+  <p>{% if ch %}{{ time_limit }}초 안에 정자세로 최대한 많이 해 보세요. 기회는 한 번이에요.{% else %}카메라나 영상 파일로 개수와 자세를 분석해요. 연습 결과는 저장하지 않아요.{% endif %}</p>
+</section>
+
+<main id="pose-root" class="pose"
+      data-exercise="{{ exercise }}" data-time-limit="{{ time_limit }}"
+      data-wasm-base="" data-model-url="" data-lock-exercise="{{ '1' if ch else '0' }}">
+  <div class="pose-controls card">
+    <label class="pose-select">운동
+      <select id="pose-exercise" {{ 'disabled' if ch }}>
+        {% for key, name in exercises.items() %}<option value="{{ key }}" {{ 'selected' if key == exercise }}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="pose-buttons">
+      <button class="cta" type="button" id="pose-camera">카메라로 시작</button>
+      <label class="cta cta-ghost pose-file">영상 파일 분석<input type="file" id="pose-file" accept="video/*"></label>
+      <button class="cta cta-ghost" type="button" id="pose-stop">끝내기</button>
+    </div>
+    <p class="small">영상은 이 기기 안에서만 분석되고 서버로 보내지 않아요.</p>
+  </div>
+
+  <section class="pose-guide card" aria-label="촬영 위치 안내">
+    <div data-guide="pushup knee_pushup" {{ 'hidden' if exercise not in ('pushup', 'knee_pushup') }}>
+      <svg viewBox="0 44 260 68" role="img" aria-label="휴대폰을 가로로 바닥에 세우고 2미터 옆에서 엎드린 모습">
+        <line x1="8" y1="96" x2="252" y2="96" class="g-floor"/>
+        <rect x="22" y="72" width="38" height="22" rx="4" class="g-phone"/>
+        <circle cx="54" cy="83" r="2.5" class="g-lens"/>
+        <path d="M58 83 L150 58 M58 83 L246 92" class="g-sight"/>
+        <circle cx="160" cy="64" r="8" class="g-body-fill"/>
+        <path d="M168 68 L238 86 M170 69 L170 94 M234 86 L246 94" class="g-body"/>
+        <text x="104" y="106" class="g-label">약 2m · 몸 옆쪽</text>
+      </svg>
+      <ol>
+        <li>휴대폰을 <b>가로로</b> 눕혀 바닥에 세워요(책이나 신발에 기대기).</li>
+        <li>몸 <b>옆쪽</b>으로 2m쯤 떨어져 엎드려요. 정면(머리 쪽)에서 찍으면 팔꿈치가 안 보여요.</li>
+        <li>머리부터 발끝까지 화면에 다 들어오게 해요. 무릎 푸시업은 어깨부터 무릎까지면 돼요.</li>
+      </ol>
+    </div>
+    <div data-guide="bridge leg_raise" {{ 'hidden' if exercise not in ('bridge', 'leg_raise') }}>
+      <svg viewBox="0 44 260 68" role="img" aria-label="휴대폰을 가로로 바닥에 세우고 2미터 옆에서 등을 대고 누운 모습">
+        <line x1="8" y1="96" x2="252" y2="96" class="g-floor"/>
+        <rect x="22" y="72" width="38" height="22" rx="4" class="g-phone"/>
+        <circle cx="54" cy="83" r="2.5" class="g-lens"/>
+        <path d="M58 83 L150 64 M58 83 L246 92" class="g-sight"/>
+        <circle cx="152" cy="86" r="8" class="g-body-fill"/>
+        <path d="M160 90 L204 90 L222 70 L236 94" class="g-body"/>
+        <text x="104" y="108" class="g-label">약 2m · 몸 옆쪽 · 누워서</text>
+      </svg>
+      <ol>
+        <li>휴대폰을 <b>가로로</b> 눕혀 바닥에 세워요.</li>
+        <li>몸 <b>옆쪽</b>으로 2m쯤 떨어져 등을 대고 누워요. 머리와 발이 화면 양쪽 끝에 오게 해요.</li>
+        <li>브릿지는 무릎을 세우고 발을 엉덩이 가까이, 레그 레이즈는 다리를 쭉 펴고 시작해요.</li>
+      </ol>
+    </div>
+    <div data-guide="squat" {{ 'hidden' if exercise != 'squat' }}>
+      <svg viewBox="0 0 260 110" role="img" aria-label="휴대폰을 세로로 허리 높이에 두고 2~3미터 옆에서 선 모습">
+        <line x1="8" y1="96" x2="252" y2="96" class="g-floor"/>
+        <path d="M24 60 L64 60 M30 60 L30 96 M58 60 L58 96" class="g-floor"/>
+        <rect x="36" y="30" width="18" height="30" rx="3" class="g-phone"/>
+        <circle cx="45" cy="45" r="2.5" class="g-lens"/>
+        <path d="M54 45 L196 10 M54 45 L210 96" class="g-sight"/>
+        <circle cx="196" cy="20" r="8" class="g-body-fill"/>
+        <path d="M196 28 L196 62 L192 96 M196 40 L208 54 M196 62 L200 96" class="g-body"/>
+        <text x="96" y="106" class="g-label">2~3m · 허리 높이 · 옆모습</text>
+      </svg>
+      <ol>
+        <li>휴대폰을 <b>세로로</b> 의자나 선반 위(허리 높이)에 세워요.</li>
+        <li>카메라에 <b>옆모습</b>이 보이게 서요. 비스듬히(45도)까지는 괜찮아요.</li>
+        <li>발끝이 화면 아래에 잘리지 않게 2~3m 떨어져요.</li>
+      </ol>
+    </div>
+    <p class="small">밝은 곳에서, 몸에 붙는 옷을 입으면 더 잘 세요. [카메라로 시작]을 누르면 위치를 먼저 확인하고, 자세가 잡히면 <b>3초 카운트다운</b> 뒤 자동으로 세기 시작해요(내기 시간도 그때부터).</p>
+  </section>
+
+  <div class="pose-stage">
+    <video id="pose-video" playsinline muted></video>
+    <canvas id="pose-canvas" aria-hidden="true"></canvas>
+    <div class="pose-hud">
+      <span class="pose-count num" id="pose-count" aria-live="polite">0</span>
+      <span class="pose-timer num" id="pose-timer">0:00</span>
+    </div>
+  </div>
+  <p class="pose-feedback" id="pose-feedback" aria-live="polite"></p>
+  <p class="small pose-status" id="pose-status" role="status">시작 버튼을 누르면 자세 분석 모델을 불러와요(처음 한 번 몇 초 걸려요).</p>
+
+  <form id="pose-result" method="post" action="{{ url_for('pose.result') }}" class="bottom-sheet">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="challenge" value="{{ ch.code if ch else '' }}">
+    <input type="hidden" name="exercise" value="{{ exercise }}">
+    <input type="hidden" name="reps" value="0">
+    <input type="hidden" name="good_reps" value="0">
+    <input type="hidden" name="partial_reps" value="0">
+    <input type="hidden" name="form_score" value="0">
+    <input type="hidden" name="duration_sec" value="0">
+    <input type="hidden" name="source" value="camera">
+    <input type="hidden" name="avg_rep_sec" value="">
+    <input type="hidden" name="tempo_sd" value="">
+    <button class="cta" type="submit" id="pose-save" disabled>{{ '내기 결과 내기' if ch else '결과 보기' }}</button>
+    <p class="disclaimer">개수와 자세 판정은 카메라 각도·조명에 따라 틀릴 수 있어요. 통증이 있으면 바로 멈추세요.</p>
+  </form>
+</main>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/pose/app.js') }}"></script>
+{% endblock %}

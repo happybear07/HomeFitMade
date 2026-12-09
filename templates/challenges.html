@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}내기 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('pose.page') }}">연습하기</a></header>
+<section class="page-title">
+  <h1>푸시업·스쿼트 내기</h1>
+  <p>같은 시간 동안 <b>정자세 개수</b>가 많은 쪽이 이겨요. 지금 쓸 수 있는 코인 <b class="num">{{ coins }} C</b></p>
+</section>
+<main class="pose">
+  <form class="card pose-form" method="post" action="{{ url_for('pose.create') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <h2>새 내기 만들기</h2>
+    <label>운동<select name="exercise">{% for k, n in exercises.items() %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    <label>제한 시간<select name="time_limit">{% for t in limits %}<option value="{{ t }}" {{ 'selected' if t == 60 }}>{{ t }}초</option>{% endfor %}</select></label>
+    <label>걸 코인<select name="stake">{% for s in stakes %}<option value="{{ s }}" {{ 'disabled' if s > coins }}>{{ '코인 없이 친선전' if s == 0 else s ~ ' C' }}</option>{% endfor %}</select></label>
+    <button class="cta" type="submit">만들고 먼저 도전하기</button>
+    <p class="small">코인은 운동 기록으로만 얻는 게임 점수예요. 돈으로 사거나 바꿀 수 없어요. 48시간 안에 상대가 참가하지 않으면 코인은 돌아와요.</p>
+  </form>
+
+  <form class="card pose-form pose-join" method="post" action="{{ url_for('pose.join_by_code') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>받은 내기 코드<input name="code" maxlength="32" placeholder="예: Ab3dE9xY" autocomplete="off"></label>
+    <button class="cta cta-ghost" type="submit">내기 보기</button>
+  </form>
+
+  <section class="section">
+    <div class="section-head"><h2>내 내기</h2></div>
+    {% if not items %}<p class="small">아직 내기가 없어요. 위에서 하나 만들어 보세요.</p>{% endif %}
+    {% for ch in items %}
+    <a class="card pose-row" href="{{ url_for('pose.detail', code=ch.code) }}">
+      <div>
+        <strong>{{ ch.label }} {{ ch.time_limit }}초 · {{ ch.stake }} C</strong>
+        <span class="small">상대: {{ ch.other_name }}</span>
+      </div>
+      <span class="chip {{ 'chip-mint' if ch.state == 'done' and ch.winner == account.id else 'chip-white' }}">
+        {% if ch.state == 'open' %}상대 기다리는 중{% elif ch.state == 'playing' %}{{ '내 차례' if not ch.mine else '상대 차례' }}{% elif ch.winner == account.id %}승리 +{{ ch.stake }} C{% elif ch.winner %}패배 −{{ ch.stake }} C{% else %}무승부·환불{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}
