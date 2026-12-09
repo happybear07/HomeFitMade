@@ -45,6 +45,7 @@
 {% include "coach_card.html" %}
 <section class="card hf-panel"><strong>맞춤 코치 3.0</strong><p class="small">체성분 · 운동별 수행 분석 · 주간 계획</p><a class="hf-link" href="{{ url_for('coach.index') }}">내 맞춤 코치 열기</a></section>
 {% if game %}{% include 'game_card.html' %}{% endif %}
+<section class="section"><a class="card" style="padding:16px;display:grid;gap:5px;text-decoration:none" href="{{ url_for('boss.page') }}"><strong>⚔ 주간 보스 레이드</strong><span class="small">운동으로 보스 HP를 깎고 코인 · XP · 칭호를 얻어요</span></a></section>
 
 <section class="section">
   <div class="section-head">

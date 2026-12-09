@@ -6,7 +6,7 @@
 <section class="page-title"><h1>카메라 성장 연구소</h1><p>30초 정자세 측정 · 과거의 나와 대결</p></section>
 <section class="section"><div class="card" style="padding:16px;display:grid;gap:10px">
 <p>무리해서 횟수를 늘릴 필요는 없어요. 같은 종목과 촬영 조건에서 변화만 비교해요. 중단한 측정은 저장하지 않아요.</p>
-<form method="post" action="{{ url_for('camera_coach.settings') }}" style="display:grid;gap:10px"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="enabled" value="yes" {{ 'checked' if profile.enabled }}> 카메라 결과를 추천에 반영</label><p class="small">최근 28일 중 서로 다른 두 날의 측정이 있으면 같은 종목의 권장 횟수를 보수적으로 줄일 수 있어요. 운동량을 자동으로 늘리지는 않아요.</p><button class="cta cta-ghost">설정 저장</button></form>
+<form method="post" action="{{ url_for('camera_coach.settings') }}" style="display:grid;gap:10px"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label><input type="checkbox" name="enabled" value="yes" {{ 'checked' if profile.enabled }}> 카메라 결과를 추천 및 보스 보너스에 반영</label><p class="small">최근 28일 중 서로 다른 두 날의 측정이 있으면 같은 종목의 권장 횟수를 보수적으로 줄일 수 있어요. 운동량을 자동으로 늘리지는 않아요. 오늘 측정한 같은 종목의 루틴을 완료하면 보스 보너스 조건에도 반영돼요. 측정만으로 코인을 지급하지 않아요.</p><button class="cta cta-ghost">설정 저장</button></form>
 <a href="{{ url_for('coach.index') }}">맞춤 코치 3.0 · 체성분 및 주간 계획</a>
 </div></section>
 {% for key,label,history in rows %}

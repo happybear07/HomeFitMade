@@ -10,6 +10,7 @@ from flask import Blueprint, redirect, render_template, request, session, url_fo
 
 from .. import context as ctx
 from ..logic.adjust import next_multiplier
+from ..logic.boss import camera_bonus_ids
 from ..logic.calorie import kcal_for_items
 from ..logic.recommend import performed_minutes
 from ..logic.streak import streak_days
@@ -53,6 +54,8 @@ def _save(state: dict, completed: bool) -> None:
         "minutes": performed_minutes(items),
         "calories": round(kcal_for_items(items, ctx.exercises().by_id, user["weight_kg"])),
         "feedback": None,
+        "boss_eligible": True,
+        "boss_camera_ids": camera_bonus_ids(user, items, today()) if completed else [],
         "personalized": state.get("personalized", False),
     })
     # 짧은/제외 루틴은 일반 루틴의 난이도 증가 근거에서 제외한다.
