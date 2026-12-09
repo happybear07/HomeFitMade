@@ -407,3 +407,12 @@ def test_grade_badges():
     assert g(1300, placed=False)["letter"] == "?"                                  # 배치 판 전에는 등급 없음
     lows = [row[0] for row in rules.GRADES]
     assert lows == sorted(lows, reverse=True) and lows[-1] == 0
+
+
+def test_grade_emblem_pictures_exist():
+    from pathlib import Path
+    static = Path(__file__).resolve().parent.parent / "static"
+    images = {rules.grade(low)["image"] for low, *_ in rules.GRADES} | {rules.grade(0, placed=False)["image"]}
+    assert len(images) == len(rules.GRADES) + 1
+    for img in images:
+        assert (static / img).exists(), img

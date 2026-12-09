@@ -125,16 +125,18 @@ GRADES = [
 
 
 def grade(rating: int, placed: bool = True) -> dict:
-    """점수 → 등급 표식 {letter, name, color, ink, next_letter, to_next}.
+    """점수 → 등급 표식 {letter, name, color, ink, image, next_letter, to_next}.
+    image는 static 기준 표식 그림(v1.4.0, static/img/rank/<글자>.webp).
     배치 판(PLACEMENT_GAMES)을 다 치르지 않았으면 '?' 배치 중으로 보여 준다."""
     if not placed:
         return {"letter": "?", "name": "배치 중", "color": "#E3DDDB", "ink": "#3B3533",
-                "next_letter": None, "to_next": None}
+                "image": "img/rank/placement.webp", "next_letter": None, "to_next": None}
     rating = int(rating)
     for i, (low, letter, name, color, ink) in enumerate(GRADES):
         if rating >= low:
             up = GRADES[i - 1] if i else None
             return {"letter": letter, "name": name, "color": color, "ink": ink,
+                    "image": f"img/rank/{letter.lower()}.webp",
                     "next_letter": up[1] if up else None, "to_next": up[0] - rating if up else None}
     raise AssertionError("GRADES의 마지막 최소 점수는 0이어야 한다")
 
