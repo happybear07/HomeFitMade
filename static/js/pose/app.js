@@ -12,6 +12,8 @@
 import { checkSetup, createCounter, EXERCISES } from './counter.js';
 
 // 버전을 고정해 둔다 (2026-04-27 배포된 0.10.x 마지막 버전). wasm 폴더도 반드시 같은 버전이어야 한다.
+import {countAt, capture} from './ghost.mjs';
+
 export const MEDIAPIPE_VERSION = '0.10.35';
 export const DEFAULT_WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
 // 구글이 공개한 자세 인식 모델. lite 5.8MB(휴대폰용, 빠름) / full 9.4MB(PC용, 더 정확) / heavy 30MB(휴대폰엔 무거워 안 씀)
@@ -92,6 +94,11 @@ function setup(root) {
   const wasmBase = root.dataset.wasmBase || DEFAULT_WASM_BASE;
   const modelUrl = root.dataset.modelUrl || MODEL_URLS[pickModel()];
   const locked = root.dataset.lockExercise === '1'; // 챌린지면 운동 종류 고정
+  const cameraCoach = root.dataset.cameraCoach === '1';
+  const ghostActive = cameraCoach && root.dataset.ghost === '1';
+  const ghostTrace = JSON.parse(root.dataset.ghostTrace || '[]');
+  let trace = [];
+  let currentGood = 0;
   const battle = root.dataset.battle === '1'; // 실시간 대결: 상대와 같은 시각에 시작
   const pick = (v) => (EXERCISES.includes(v) ? v : 'pushup');
   let exercise = pick(root.dataset.exercise);
@@ -202,7 +209,7 @@ function setup(root) {
 
   // ---------- 시작 ----------
   async function start(kind, file) {
-    if (running || busy) return;
+    if (running || busy || (cameraCoach && kind !== 'camera')) return;
     busy = true;
     setControls();
     el.saveBtn.disabled = true;
@@ -218,6 +225,7 @@ function setup(root) {
       }
 
       source = kind;
+      trace = []; currentGood = 0;
       if (kind === 'camera') {
         if (!(await openCamera())) return;
       } else if (!(await openFile(file))) {
@@ -359,6 +367,10 @@ function setup(root) {
 
     const countTs = source === 'file' ? ts : performance.now() - countStartPerf;
     const state = counter.update(landmarks, countTs);
+    if (cameraCoach) {
+      capture(trace, state.goodReps, elapsed * 1000);
+      currentGood = state.goodReps;
+    }
     if (state.reps > lastReps) { lastReps = state.reps; beep(880, 0.08); }
     if (battle && (state.reps !== lastSent.reps || state.goodReps !== lastSent.goodReps)) {
       lastSent = { reps: state.reps, goodReps: state.goodReps };
@@ -434,6 +446,7 @@ function setup(root) {
     counter = createCounter(exercise, { aspect: videoAspect() });
     lastReps = 0;
     lastSent = { reps: 0, goodReps: 0 };
+    trace = []; currentGood = 0;
     emit('pose:start', {});
     lastSeenTs = performance.now() - startPerf;
     beep(1046, 0.25);
@@ -533,6 +546,15 @@ function setup(root) {
   }
 
   function renderTimer(elapsed) {
+    if (cameraCoach) {
+      $('ghost-current').textContent = String(currentGood);
+      if (ghostActive) {
+        const past = countAt(ghostTrace, Math.max(0, elapsed * 1000));
+        $('ghost-past').textContent = String(past);
+        const delta = currentGood - past;
+        $('ghost-delta').textContent = delta === 0 ? '동점' : (delta > 0 ? '+' : '') + delta + '회 차이';
+      }
+    }
     const sec = timeLimit > 0 ? Math.max(0, timeLimit - elapsed) : elapsed;
     const whole = timeLimit > 0 ? Math.ceil(sec) : Math.floor(sec);
     const m = Math.floor(whole / 60), s = whole % 60;
@@ -568,8 +590,8 @@ function setup(root) {
       setControls();
       return;
     }
-    mode = 'idle';
     const duration = Math.round(Math.min(elapsedSec(), timeLimit > 0 ? timeLimit : Infinity));
+    mode = 'idle';
     const usedSource = source;
     releaseMedia();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -586,6 +608,10 @@ function setup(root) {
     setInput('source', usedSource);
     setInput('avg_rep_sec', s.avgRepSec ?? '');
     setInput('tempo_sd', s.tempoSd ?? '');
+    if (cameraCoach) {
+      setInput('trace_ms', JSON.stringify(trace));
+      setInput('finish_reason', reason);
+    }
     el.count.textContent = String(s.reps);
     renderTimer(duration);
 
@@ -593,6 +619,9 @@ function setup(root) {
       // 대결 결과는 match.js가 서버로 보낸다(폼 저장 버튼 없음)
       emit('pose:result', { ...s, durationSec: duration, source: usedSource });
       setStatus(MSG.done[reason] || MSG.done.user);
+    } else if (cameraCoach && reason !== 'timeout') {
+      setStatus('측정을 중단했어요. 결과는 저장되지 않아요.');
+      el.saveBtn.disabled = true;
     } else if (reason !== 'error') {
       setStatus((MSG.done[reason] || MSG.done.user) + MSG.saveHint);
       el.saveBtn.disabled = false;

@@ -21,7 +21,8 @@ def recommend_for_user(user, part, **opt):
     return personalized_routine(user['level'], ctx.user_bmi(user), ctx.exercises().all,
                                 part=part, multiplier=user.get('rep_multiplier', 1.0), **opt,
                                 **preference_inputs(user,records,day),
-                                coach_profile=user.get('coach_v3', {}), history=records, today=day)
+                                coach_profile=user.get('coach_v3', {}), history=records, today=day,
+                                camera_profile=user.get('camera_coach', {}))
 
 
 def current_routine(user, part, **opt):
