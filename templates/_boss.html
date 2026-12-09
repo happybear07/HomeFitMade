@@ -1,0 +1,13 @@
+{# 보스 무대: 이모티콘 느낌 SVG 보스 + 오라·파티클. 표정은 클래스(is-hit, is-ko)로 바뀐다 #}
+{% macro boss_stage(boss, defeated=false, poke=false) %}
+<div class="boss-stage boss-{{ boss.key }}{{ ' is-ko' if defeated }}"{% if poke %} data-boss-poke tabindex="0" role="button" aria-label="{{ boss.name }} 콕 찌르기"{% endif %}>
+  <div class="boss-aura" aria-hidden="true"></div>
+  <div class="boss-fx" aria-hidden="true">{% for _ in range(8) %}<i></i>{% endfor %}</div>
+  <div class="boss-shadow" aria-hidden="true"></div>
+  <div class="boss-body">
+    <svg class="boss-art" viewBox="0 0 200 200" role="img" aria-label="{{ boss.name }}">{% include 'boss_art/' ~ boss.key ~ '.html' %}</svg>
+  </div>
+  <div class="boss-burst" aria-hidden="true"></div>
+  <div class="boss-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span></div>
+</div>
+{% endmacro %}

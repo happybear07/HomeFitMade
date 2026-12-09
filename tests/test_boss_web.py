@@ -17,10 +17,20 @@ def test_raid_record_visible(app,user_client):
     assert '오늘 피해량' in page
 
 
-def test_boss_art_assets(user_client):
+def test_boss_art_is_emoticon_svg(app, user_client):
     page = user_client.get('/boss').get_data(as_text=True)
-    assert '/static/img/boss/' in page
-    for name in ('golem', 'dragon', 'slime', 'fire'):
-        res = user_client.get(f'/static/img/boss/{name}.webp')
-        assert res.status_code == 200
-        assert res.data[:4] == b'RIFF' and res.data[8:12] == b'WEBP'
+    assert 'class="boss-art"' in page and 'data-boss-poke' in page and 'css/boss.css' in page
+    from homefit.logic.boss import BOSSES
+    with app.test_request_context():
+        tpl = app.jinja_env.from_string("{% from '_boss.html' import boss_stage %}{{ boss_stage(b, ko) }}")
+        for key, name, *_ in BOSSES:
+            html = tpl.render(b={'key': key, 'name': name}, ko=False)
+            # 평소·맞을 때·쓰러졌을 때 표정이 모두 들어 있다
+            assert f'boss-{key}' in html and 'f-idle' in html and 'f-hurt' in html and 'f-ko' in html
+            assert 'is-ko' in tpl.render(b={'key': key, 'name': name}, ko=True)
+
+
+def test_boss_page_explains_camera_and_manual(user_client):
+    page = user_client.get('/boss').get_data(as_text=True)
+    assert '카메라로 세요' in page and '직접 기록해요' in page
+    assert '푸시업' in page and '스쿼트' in page and '수동 기록으로 바꿀 수 있어요' in page

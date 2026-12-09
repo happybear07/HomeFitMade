@@ -1,0 +1,149 @@
+/* 보스 무대: 둥실둥실 대기 → 맞으면 찡그리며 흔들림 → 쓰러지면 X_X + 별 */
+.boss-stage { --aura: #7DCB7E; --bg1: #2A3B33; --bg2: #141C1A; --fx: #9BE38F;
+  position: relative; overflow: hidden; isolation: isolate; aspect-ratio: 1.3; border-radius: 18px;
+  background: radial-gradient(circle at 50% 62%, var(--bg1), var(--bg2) 72%); -webkit-tap-highlight-color: transparent; }
+.raid-arena .boss-stage { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.boss-dragon { --aura: #8FD6F7; --bg1: #24425A; --bg2: #121B26; --fx: #fff; }
+.boss-slime  { --aura: #B49BFF; --bg1: #3A2A5A; --bg2: #16121F; --fx: #CDBBFF; }
+.boss-fire   { --aura: #FF8A3D; --bg1: #5A2A22; --bg2: #1C1212; --fx: #FFC15C; }
+
+.boss-aura { position: absolute; left: 50%; top: 56%; width: 62%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--aura) 55%, transparent), transparent 68%);
+  animation: boss-pulse 2.6s ease-in-out infinite; }
+.boss-shadow { position: absolute; left: 50%; bottom: 9%; width: 36%; height: 7%; translate: -50% 0; border-radius: 50%;
+  background: #0008; filter: blur(3px); animation: boss-shadow 2.4s ease-in-out infinite; }
+.boss-body { position: absolute; left: 50%; bottom: 8%; height: 80%; aspect-ratio: 1; translate: -50% 0; transform-origin: 50% 100%;
+  animation: boss-idle 2.4s ease-in-out infinite; }
+.boss-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.boss-slime .boss-body { animation-name: boss-squish; }
+
+/* 표정: 기본은 대기 얼굴만 */
+.boss-art .f-hurt, .boss-art .f-ko { display: none; }
+.is-hit .f-idle, .raid-hit .f-idle, .raid-critical .f-idle, .raid-special .f-idle { display: none; }
+.is-hit .f-hurt, .raid-hit .f-hurt, .raid-critical .f-hurt, .raid-special .f-hurt { display: inline; }
+.is-ko .f-idle, .is-ko .f-hurt { display: none !important; }
+.is-ko .f-ko { display: inline !important; }
+
+.boss-art .zz { animation: boss-zz 2.4s ease-in-out infinite; }
+.boss-art .zz2 { animation-delay: .6s; }
+.boss-art .b-arm-l, .boss-art .b-arm-r, .boss-art .b-flame { transform-box: fill-box; }
+.boss-art .b-arm-l { transform-origin: 100% 30%; animation: boss-wave-l 2.4s ease-in-out infinite; }
+.boss-art .b-arm-r { transform-origin: 0 30%; animation: boss-wave-r 2.4s ease-in-out infinite; }
+.boss-art .b-flame { transform-origin: 50% 100%; animation: boss-flicker .5s ease-in-out infinite alternate; }
+
+/* 파티클: 골렘 잎, 용 눈송이(아래로), 슬라임 거품·마왕 불씨(위로) */
+.boss-fx i { position: absolute; top: -8%; width: 7px; height: 7px; border-radius: 50%; background: var(--fx); opacity: 0;
+  animation: boss-fall 5s linear infinite; }
+.boss-golem .boss-fx i { width: 9px; height: 9px; border-radius: 0 70%; }
+.boss-slime .boss-fx i, .boss-fire .boss-fx i { top: auto; bottom: -6%; animation-name: boss-rise; }
+.boss-slime .boss-fx i { width: 11px; height: 11px; background: transparent; border: 2px solid var(--fx); }
+.boss-fire .boss-fx i { width: 6px; height: 6px; box-shadow: 0 0 8px 2px #FF8A3D; animation-duration: 3s; }
+.boss-fx i:nth-child(1) { left: 8%;  animation-delay: 0s; }
+.boss-fx i:nth-child(2) { left: 21%; animation-delay: 1.9s; }
+.boss-fx i:nth-child(3) { left: 33%; animation-delay: .7s; }
+.boss-fx i:nth-child(4) { left: 46%; animation-delay: 3.1s; }
+.boss-fx i:nth-child(5) { left: 58%; animation-delay: 1.3s; }
+.boss-fx i:nth-child(6) { left: 70%; animation-delay: 2.5s; }
+.boss-fx i:nth-child(7) { left: 82%; animation-delay: .3s; }
+.boss-fx i:nth-child(8) { left: 92%; animation-delay: 3.7s; }
+
+/* 맞을 때: 흔들림 + 하얗게 번쩍. 필살기는 충격파 링까지 */
+.is-hit .boss-art, .raid-hit .boss-art, .raid-critical .boss-art, .raid-special .boss-art { animation: boss-hit .38s ease; }
+.raid-special .boss-art { animation-duration: .7s; }
+.boss-burst { position: absolute; left: 50%; top: 52%; width: 30%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  border: 6px solid #FFE27A; opacity: 0; pointer-events: none; }
+.raid-critical .boss-burst, .raid-special .boss-burst { animation: boss-burst .55s ease-out; }
+.raid-special .boss-burst { border-width: 10px; animation-duration: .8s; }
+
+/* 쓰러짐: 기울어지고 색이 빠지고 머리 위로 별이 돈다 */
+.is-ko .boss-body { animation: none; transform: rotate(-9deg) translateY(4%); filter: saturate(.45) brightness(.8); }
+.is-ko .boss-aura { animation: none; opacity: .25; }
+.boss-stars { display: none; position: absolute; left: 50%; top: 20%; width: 34%; height: 10%; translate: -50% 0;
+  animation: boss-orbit 1.6s linear infinite; }
+.is-ko .boss-stars { display: block; }
+.boss-stars span { position: absolute; top: 0; color: #FFE27A; font-size: 20px; text-shadow: 0 0 6px #FFB347; }
+.boss-stars span:nth-child(1) { left: 0; } .boss-stars span:nth-child(2) { left: 42%; top: -40%; } .boss-stars span:nth-child(3) { right: 0; }
+[data-boss-poke] { cursor: pointer; }
+[data-boss-poke]:focus-visible { outline: 3px solid var(--aura); outline-offset: 2px; }
+
+@keyframes boss-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-5%) scale(1.02, .98); } }
+@keyframes boss-squish { 0%, 100% { transform: scale(1.06, .94); } 50% { transform: translateY(-4%) scale(.96, 1.05); } }
+@keyframes boss-shadow { 0%, 100% { scale: 1; opacity: 1; } 50% { scale: .8; opacity: .6; } }
+@keyframes boss-pulse { 0%, 100% { scale: .92; opacity: .7; } 50% { scale: 1.06; opacity: 1; } }
+@keyframes boss-zz { 0% { opacity: 0; transform: translate(0, 6px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes boss-wave-l { 0%, 100% { rotate: 0deg; } 50% { rotate: 8deg; } }
+@keyframes boss-wave-r { 0%, 100% { rotate: 0deg; } 50% { rotate: -8deg; } }
+@keyframes boss-flicker { from { transform: scale(1, 1); } to { transform: scale(1.04, .95); } }
+@keyframes boss-fall { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 10% { opacity: .9; } 100% { opacity: 0; transform: translate(18px, 320px) rotate(260deg); } }
+@keyframes boss-rise { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(-12px, -300px); } }
+@keyframes boss-hit { 0%, 100% { transform: translateX(0); filter: none; }
+  15% { transform: translateX(-7%) scale(.94, 1.04); filter: brightness(2.2) saturate(.3); }
+  40% { transform: translateX(6%); filter: brightness(1.3); } 70% { transform: translateX(-3%); } }
+@keyframes boss-burst { 0% { opacity: 1; scale: .4; } 100% { opacity: 0; scale: 3.2; } }
+@keyframes boss-orbit { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-stage *, .boss-stage *::before, .boss-stage *::after { animation: none !important; }
+  .boss-fx { display: none; }
+}
+.boss-clear { position: absolute; left: 50%; top: 14%; translate: -50% 0; background: #153e38e8; color: #fff; padding: 8px 20px;
+  border-radius: 12px; font-size: 22px; letter-spacing: .08em; box-shadow: 0 0 0 3px #FFE27A; animation: boss-clear .6s ease-out both; }
+@keyframes boss-clear { from { scale: 2; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* ── 보스 레이드 화면 (앱 카드 디자인에 맞춤) ── */
+.bz-hero, .bz-form, .bz-week, .bz-dex, .bz-rules { margin: 12px 20px 0; padding: 16px; display: grid; gap: 14px; }
+.bz-stage { position: relative; }
+.bz-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bz-name h2, .bz-h { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.bz-h { font-size: 16px; }
+.bz-weak { flex: none; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.bz-hp { display: grid; gap: 6px; }
+.bz-hp p { margin: 0; }
+.bz-hp-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--text-sub); }
+.bz-hp-row b { color: var(--text); font-size: 15px; }
+.bz-hp-bar { height: 14px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bz-hp-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #E0564B, #FF8A6B); transition: width .4s ease; }
+.bz-reward { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bz-reward li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--bg);
+  font-size: 12px; font-weight: 700; color: var(--text-body); text-align: center; word-break: keep-all; }
+.bz-reward li span { font-size: 20px; }
+
+.bz-form fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.bz-form legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--text-sub); }
+.bz-form .small { margin: 0; }
+.bz-seg { background: var(--bg); box-shadow: none; }
+.bz-seg label { overflow: visible; }
+.bz-tag { position: absolute; top: -9px; right: 4px; padding: 1px 6px; border-radius: 999px; background: #E0564B; color: #fff;
+  font-size: 10px; font-style: normal; font-weight: 800; line-height: 1.5; }
+.bz-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bz-links a { display: grid; place-items: center; min-height: 44px; border-radius: 14px; background: var(--bg); color: var(--text-body);
+  font-size: 13px; font-weight: 700; text-decoration: none; }
+
+.bz-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.bz-bar { position: relative; display: grid; justify-items: center; gap: 4px; }
+.bz-bar b { min-height: 16px; font-size: 11px; color: var(--text-sub); }
+.bz-col { width: 100%; max-width: 30px; height: 96px; border-radius: 9px; background: var(--bg); display: flex; align-items: flex-end; overflow: hidden; }
+.bz-col i { display: block; width: 100%; border-radius: 9px; background: #8FD9C2; }
+.bz-bar.is-today .bz-col i { background: #1C7460; }
+.bz-bar.is-today .bz-day { color: var(--text); font-weight: 800; }
+.bz-day { font-size: 12px; color: var(--text-sub); }
+.bz-bonus { position: absolute; top: 14px; font-size: 12px; }
+.bz-week .small { margin: 0; }
+
+.bz-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bz-stats div { display: grid; padding: 12px; border-radius: 14px; background: var(--bg); text-align: center; }
+.bz-stats b { font-size: 22px; color: var(--text); }
+.bz-stats span { font-size: 12px; color: var(--text-sub); }
+.bz-more { justify-self: start; font-size: 13px; font-weight: 700; color: var(--accent-text); text-decoration: none; }
+
+.bz-rules summary { cursor: pointer; font-size: 16px; font-weight: 800; color: var(--text); list-style-position: inside; }
+.bz-rules ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.bz-rules li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--text-body); }
+.bz-rules p { margin: 0; }
+.bz-how { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bz-how li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg); }
+.bz-how-ico { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
+.bz-how-ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.bz-how div { display: grid; gap: 2px; min-width: 0; }
+.bz-how b { font-size: 14px; color: var(--text); }
+.bz-how div span { font-size: 12px; color: var(--text-sub); word-break: keep-all; }

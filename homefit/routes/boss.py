@@ -2,7 +2,7 @@
 from flask import Blueprint, redirect, render_template, session, url_for
 from .. import context as ctx
 from ..clock import today
-from ..logic.boss import raid_state
+from ..logic.boss import CAMERA_IDS, raid_state
 
 bp = Blueprint('boss', __name__)
 
@@ -11,7 +11,9 @@ def page():
     user = ctx.users().get()
     if user is None: return redirect(url_for('setup.edit'))
     state = raid_state(ctx.records().all(), today(), {e.id:e.part for e in ctx.exercises().all})
-    return render_template('boss.html',raid=state)
+    by_id = ctx.exercises().by_id
+    camera_names = [by_id[i].name for i in CAMERA_IDS.values() if i in by_id]
+    return render_template('boss.html',raid=state,today_idx=today().weekday(),camera_names=camera_names)
 
 @bp.get('/boss/result')
 def result():

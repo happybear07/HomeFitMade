@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
+{% from '_boss.html' import boss_stage %}
 {% block title %}레이드 전투 · 홈핏 메이트{% endblock %}
 {% block app_class %}screen-dark{% endblock %}
 {% block body %}
-<link rel="stylesheet" href="{{ url_for('static',filename='css/raid-live.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/raid-live.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/boss.css') }}">
 <main class="raid-live" data-raid-battle data-hp="{{ battle.raid.remaining }}" data-target="{{ battle.target }}" data-unit="{{ item.unit }}" data-delta="{{ battle.delta }}" data-small="{{ battle.small_budget }}" data-weak="{{ 1 if battle.weak else 0 }}" data-technique="{{ battle.technique }}">
   <header class="raid-header"><span class="raid-pill">LIVE BOSS BATTLE</span><span class="raid-muted">운동 {{ state.i+1 }}/{{ state['items']|length }} · 세트 {{ state.set }}/{{ item.sets }}</span></header>
   <h1>{{ battle.raid.boss.name }}</h1>{% if state.raid_practice %}<p class="raid-muted">재대결 · 기록 및 보상 없음</p>{% endif %}<p class="raid-muted">약점: {{ battle.raid.boss.weak }} · {{ '약점 공격 준비' if battle.weak else '일반 공격' }}</p>
   <div class="raid-hp-row"><span>BOSS HP</span><span id="raid-hp-label">{{ battle.raid.remaining }} / {{ battle.raid.boss.hp }} HP</span></div><progress id="raid-hp" max="{{ battle.raid.boss.hp }}" value="{{ battle.raid.remaining }}" aria-label="예상 보스 체력"></progress>
-  <div class="raid-arena" id="raid-art"><img src="{{ url_for('static',filename='img/boss/' ~ battle.raid.boss.key ~ '.webp') }}" alt="{{ battle.raid.boss.name }}"><div id="raid-popup" class="raid-pop" aria-hidden="true"></div></div>
+  <div class="raid-arena" id="raid-art">{{ boss_stage(battle.raid.boss, not battle.raid.remaining) }}<div id="raid-popup" class="raid-pop" aria-hidden="true"></div></div>
   <p id="raid-status" class="raid-status" role="status">{{ '보스 처치 · 쉬어도 괜찮아요' if not battle.delta else '운동을 시작하세요!' }}</p>
   <p class="raid-muted">{% if state.raid_practice %}재대결은 별도 HP이며 운동 기록과 보상에 반영되지 않아요.{% else %}저장된 HP {{ battle.saved }} · 화면의 HP는 전투 미리보기예요. 완료한 세트는 종료 시 저장돼요.{% endif %}</p>
   <div class="raid-panels">
@@ -41,7 +42,7 @@
 </main>
 {% endblock %}
 {% block scripts %}
-<script type="module" src="{{ url_for('static',filename='js/raid/battle.mjs') }}?v=43"></script>
+<script type="module" src="{{ url_for('static',filename='js/raid/battle.mjs') }}?v=44"></script>
 {% if camera %}<script type="module" src="{{ url_for('static',filename='js/pose/app.js') }}?v=43"></script>{% endif %}
 <script type="module" src="{{ url_for('static',filename='js/demo/mount.js') }}"></script>
 {% endblock %}
