@@ -48,6 +48,7 @@ def edit():
         if not errors:
             same_level = user is not None and user["level"] == form["level"]
             ctx.users().save({
+                **(user or {}),
                 "height_cm": height, "weight_kg": weight, "level": form["level"],
                 "weekly_goal": form["weekly_goal"],
                 "favorites": (user or {}).get("favorites", []),

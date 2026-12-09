@@ -52,8 +52,8 @@ def create_app(overrides: dict | None = None) -> Flask:
     game.register(app)
     views.register(app)
 
-    from .routes import admin, home, records, routine, setup, workout
-    for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp):
+    from .routes import admin, home, records, routine, setup, workout, coach
+    for bp in (home.bp, setup.bp, routine.bp, workout.bp, records.bp, admin.bp, coach.bp):
         app.register_blueprint(bp)
 
     @app.before_request

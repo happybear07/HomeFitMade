@@ -91,7 +91,7 @@ def start():
         "items": [it.to_session() for it in routine.items],
         "workout_id": uuid.uuid4().hex,
         "i": 0, "set": 1, "done": [0] * len(routine.items), "skipped": [],
-        "part": routine.part, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided")),
+        "part": routine.part, "multiplier": routine.multiplier, "personalized": bool(opt["minutes"] or opt["excluded"] or opt["effort"] != "보통" or opt.get("mode") != "기본" or user.get("favorites") or user.get("avoided") or user.get('coach_v3', {}).get('enabled')),
         "started_at": datetime.now().isoformat(timespec="seconds"),
         "rest_sec": 0,
     }
@@ -169,7 +169,27 @@ def complete():
         parts[part] = parts.get(part, 0) + 1
     return render_template("complete.html", record=record, parts=parts, count=len(done_items),
                            streak=streak_days(ctx.records().all(), date.today()), feedback=FEEDBACK,
+                           coach_names={eid:ex.name for eid,ex in by_id.items()},
                            coach=motivation(ctx.records().all(), date.today(), (ctx.users().get() or {}).get("weekly_goal", 3)))
+
+
+@bp.post("/complete/item-feedback")
+def item_feedback():
+    rid = session.get("last_record_id", "")
+    record = ctx.records().get(rid)
+    if record and record.get('completed'):
+        items = []
+        for item in record['items']:
+            item = dict(item)
+            if item.get('sets_done',0)>0 and not item.get('skipped'):
+                value = request.form.get('effort_'+item['id'])
+                if value in FEEDBACK:
+                    item['effort'] = value
+                elif value == '':
+                    item.pop('effort', None)
+            items.append(item)
+        ctx.records().update(rid, items=items)
+    return redirect(url_for('workout.complete'))
 
 
 @bp.post("/complete/feedback")
