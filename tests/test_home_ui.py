@@ -14,7 +14,7 @@ def test_home_uses_clean_bars_and_checks(tmp_path):
     assert "<progress" not in page and 'role="progressbar"' in page
     assert 'aria-label="주간 목표 달성률"' in page and "hf-goal-pct" in page
     assert page.count('class="qx-ico"') == 4 and "○" not in page            # 퀘스트 4개(이모지 아이콘)
-    assert page.count('class="qx-btn"') == 2 and "🥗" in page and "🏃" in page  # 식단·러닝은 직접 체크
+    assert page.count('class="qx-btn"') == 2 and "🥗" not in page  # 식단·러닝은 직접 체크
     assert "재생 버튼을 누르면" not in page
 
 

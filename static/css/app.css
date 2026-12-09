@@ -318,8 +318,9 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 
 /* 퀘스트: 이모지 아이콘 + 직접 체크 버튼 (v1.6.1) */
 .qx { grid-template-columns: 40px 1fr auto; }
-.qx-ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; background: var(--bg); }
-.qx.is-done .qx-ico { background: #D8F7EE; }
+.qx-ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; }
+.qx-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.qx.is-done .qx-ico { opacity: .55; }
 .qx.is-done strong { color: var(--text-sub); }
 .qx form { margin: 0; }
 .qx-btn { border: 0; border-radius: 999px; padding: 7px 12px; background: var(--accent, #4DFFCF); color: #111; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }

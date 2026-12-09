@@ -1,4 +1,11 @@
-{% from "macros.html" import bar %}<section class="section" aria-label="핏이 성장과 퀘스트">
+{% from "macros.html" import bar %}{#
+  퀘스트 아이콘: 한 가지 색의 선 아이콘(24×24). 색은 퀘스트마다 (배경, 선) #}
+{% set QICON = {
+  'routine': ('#D8F7EE', '#1C7460', '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
+  'diet':    ('#F6E9E3', '#A8735C', '<path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M12 11.5c0-3.5 2.2-6 5.5-6.5 0 3.3-2.2 5.8-5.5 6.5z"/>'),
+  'run':     ('#E8EAF4', '#4A5899', '<path d="M3.5 17.5h17v-1.2c0-1.5-1-2.7-2.5-3L14 12.5l-2.2-4.5-3.3 1.6v2.6H6L3.5 10z"/><path d="M3.5 20h17"/>'),
+  'streak':  ('#FCEBDD', '#C2612B', '<path d="M12 3.5c.8 3 4.5 4.8 4.5 9a4.5 4.5 0 0 1-9 0c0-1.9.9-3.2 2-4 .3 1.4 1 2.2 1.9 2.4C11 9 11.3 6.3 12 3.5z"/>'),
+} %}<section class="section" aria-label="핏이 성장과 퀘스트">
   <div class="section-head"><h2>나의 핏이</h2><a class="more" href="{{ url_for('game.shop') }}">상점 · {{ game.coins }} C</a></div>
   <div class="card hf-fit-panel hf-panel" style="margin:0">
     {% with grow=game.growth, colors=equipped_colors %}{% include 'fit_growth.html' %}{% endwith %}
@@ -9,7 +16,7 @@
     {# 루틴은 운동 기록으로 자동 완료, 식단·러닝은 직접 체크(하루 한 번) #}
     {% for q in game.daily %}
     <div class="hf-quest qx{{ ' is-done' if q.done }}">
-      <span class="qx-ico" aria-hidden="true">{{ q.icon }}</span>
+      {% set qb, qf, qp = QICON[q.icon] %}<span class="qx-ico" style="background: {{ qb }}; color: {{ qf }}" aria-hidden="true"><svg viewBox="0 0 24 24">{{ qp | safe }}</svg></span>
       <div><strong>{{ q.name }}</strong><span class="small">{{ '완료' if q.done else ('직접 체크해요' if q.check else '루틴을 끝내면 자동 완료') }}</span></div>
       {% if q.check and not q.done %}
       <form method="post" action="{{ url_for('game.check_quest') }}">
@@ -24,7 +31,7 @@
     <h2>주간 퀘스트</h2>
     {% for q in game.weekly %}
     <div class="hf-quest qx{{ ' is-done' if q.done }}">
-      <span class="qx-ico" aria-hidden="true">{{ q.icon }}</span>
+      {% set qb, qf, qp = QICON[q.icon] %}<span class="qx-ico" style="background: {{ qb }}; color: {{ qf }}" aria-hidden="true"><svg viewBox="0 0 24 24">{{ qp | safe }}</svg></span>
       <div><strong>{{ q.name }}</strong>{{ bar(q.progress, q.target, q.name, thin=true) }}<span class="small">{{ q.progress }}/{{ q.target }}일</span></div>
       <span class="chip {{ 'chip-mint' if q.done else 'chip-white' }}">{{ '✓ ' if q.done }}{{ q.coins }} C</span>
     </div>

@@ -20,8 +20,8 @@ def _date(record):
 # 스스로 체크하는 생활 퀘스트(운동 기록으로는 알 수 없어서 사용자가 하루 한 번 눌러 완료한다).
 # 오늘 날짜만 체크할 수 있고, 한 번 체크하면 되돌리지 않는다(이미 쓴 코인이 음수가 되지 않게).
 HABITS = {
-    'diet': dict(name='채소·단백질 챙긴 한 끼', icon='🥗', coins=10),
-    'run':  dict(name='20분 걷기·러닝', icon='🏃', coins=15),
+    'diet': dict(name='채소·단백질 챙긴 한 끼', icon='diet', coins=10),
+    'run':  dict(name='20분 걷기·러닝', icon='run', coins=15),
 }
 
 
@@ -44,11 +44,11 @@ def quest_state(records, today, parts_by_id, checks=()):
         d=d if isinstance(d,date) else date.fromisoformat(str(d))
         if d<=today and qid in HABITS: checked[d].add(qid)
     def daily(d):
-        return [dict(id='start',name='오늘 루틴 마무리하기',icon='💪',progress=int(d in days),target=1,coins=10,check=False)]+[
+        return [dict(id='start',name='오늘 루틴 마무리하기',icon='routine',progress=int(d in days),target=1,coins=10,check=False)]+[
                 dict(id=k,name=h['name'],icon=h['icon'],progress=int(k in checked.get(d,())),target=1,coins=h['coins'],check=True)
                 for k,h in HABITS.items()]
     def weekly(d):
-        return [dict(id='habit',name='이번 주 3일 운동하기',icon='🔥',progress=min(3,len(weeks.get(d,set()))),target=3,coins=30)]
+        return [dict(id='habit',name='이번 주 3일 운동하기',icon='streak',progress=min(3,len(weeks.get(d,set()))),target=3,coins=30)]
     def finished(q): return q['progress']>=q['target']
     earned=sum(q['coins'] for d in set(days)|set(checked) for q in daily(d) if finished(q))
     earned+=sum(q['coins'] for d in weeks for q in weekly(d) if finished(q))
