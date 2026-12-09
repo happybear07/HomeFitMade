@@ -1,0 +1,9 @@
+<section class="card" style="margin:12px 20px;padding:16px;display:grid;gap:10px">
+ <h2>운동별 난이도 기록 (선택)</h2><p class="small">종목마다 느낀 난이도를 선택하면 맞춤 코치가 다음 운동량에 참고해요.</p>
+ <form method="post" action="{{ url_for('workout.item_feedback') }}" style="display:grid;gap:10px">
+ <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+ {% for item in record['items'] if item.sets_done > 0 and not item.skipped %}
+ <label style="display:grid;gap:5px">{{ coach_names.get(item.id,item.id) }}<select name="effort_{{ item.id }}" style="font:inherit;padding:8px"><option value="">선택 안 함</option>{% for f in feedback %}<option {% if item.effort==f %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></label>
+ {% endfor %}<button class="cta" type="submit">종목별 느낌 저장</button>
+ </form>
+</section>
