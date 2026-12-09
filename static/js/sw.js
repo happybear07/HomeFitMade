@@ -10,8 +10,7 @@ const PRECACHE = [
   '/static/css/coach-v2.css',
   '/static/css/pose.css',
   '/static/js/page.js',
-  '/static/img/bear/happy.webp',
-  '/static/img/bear/happy.svg', // 성장 화면(fit_growth)의 몸 그림이 아직 옛 곰 머리를 쓴다
+  '/static/img/mascot/bear/happy.webp',
   '/static/img/icon-192.png',
 ];
 

@@ -2,7 +2,7 @@
 {% block title %}{{ '회원가입' if signup else '로그인' }} · 홈핏 메이트{% endblock %}
 {% block body %}
 <section class="hf-auth">
-  <img class="hf-auth-bear" src="{{ url_for('static',filename='img/bear/happy.webp') }}" alt="핏이">
+  <img class="hf-auth-bear" src="{{ url_for('static',filename=mascot_img('happy')) }}" alt="핏이">
   <span class="eyebrow">HOMEFIT MATE</span>
   <h1>{{ '핏이와 새롭게 시작해요' if signup else '다시 만났네요!' }}</h1>
   <p class="small">{{ '개인 계정에 운동 목표와 기록을 안전하게 보관해요.' if signup else '나만의 핏이와 운동 기록을 불러와요.' }}</p>

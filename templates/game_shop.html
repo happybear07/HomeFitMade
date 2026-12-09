@@ -6,7 +6,7 @@
 <section class="page-title"><h1>핏이 꾸미기</h1><p>운동으로 얻은 코인만 사용해요 · 현금 결제 없음</p></section>
 <section class="hf-panel card hf-fit-panel">
   {% with grow=game.growth, colors=equipped_colors %}{% include 'fit_growth.html' %}{% endwith %}
-  <div><h2>Lv. {{ game.growth.level }} {{ game.growth.title }}</h2><p class="small">레벨 1~20까지 어깨·팔·몸통·다리가 단계적으로 변화해요.</p><span class="chip chip-mint">보유 {{ game.coins }} C</span></div>
+  <div><h2>Lv. {{ game.growth.level }} {{ game.growth.title }}</h2><p class="small">Lv.6에 몸이 탄탄해지고 Lv.10부터 근육이 붙어요. 핏이 동물은 내 정보에서 바꿀 수 있어요.</p><span class="chip chip-mint">보유 {{ game.coins }} C</span></div>
 </section>
 <section class="section"><div class="section-head"><h2>아이템 상점</h2><span class="small">{{ game.owned|length }} / {{ item_catalog|length }} 소유</span></div>
 <div class="hf-shop-grid">

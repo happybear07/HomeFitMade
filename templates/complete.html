@@ -3,7 +3,7 @@
 {% block body %}
 <header class="done-head">
   <div class="done-bear">
-    <img src="{{ url_for('static', filename='img/bear/cheer.webp') }}" alt="주먹을 들어 응원하는 곰">
+    <img src="{{ url_for('static', filename=mascot_img('cheer')) }}" alt="주먹을 들어 응원하는 {{ mascot_name }}">
   </div>
 </header>
 

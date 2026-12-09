@@ -9,6 +9,7 @@ from ..logic.recommend import estimate_minutes
 from .routine import current_routine
 from ..logic.motivation import motivation
 from ..logic import league as league_rules
+from ..logic import mascot as mascots
 from ..logic.streak import MOOD, STAGES, gap_days, gap_stage, goal_left, streak_days, week_marks
 
 bp = Blueprint("home", __name__)
@@ -16,9 +17,9 @@ bp = Blueprint("home", __name__)
 
 
 def app_icon() -> dict | None:
-    """모든 화면의 탭 아이콘과 앱 아이콘 배지에 쓸 값: {mood, badge}.
-    mood = 운동을 쉰 날짜에 따른 곰 표정, badge = 이번 주 목표까지 남은 운동 일수.
-    로그인 전이거나 내 정보가 없으면 None(기본 곰 아이콘, 배지 없음)."""
+    """모든 화면의 마스코트·탭 아이콘·앱 아이콘 배지에 쓸 값: {mascot, mood, badge}.
+    mascot = 내가 고른 핏이(곰·토끼·강아지·고양이), mood = 운동을 쉰 날짜에 따른 표정,
+    badge = 이번 주 목표까지 남은 운동 일수. 로그인 전이거나 내 정보가 없으면 None(기본 곰, 배지 없음)."""
     if "app_icon" in g:
         return g.app_icon
     icon = None
@@ -27,7 +28,7 @@ def app_icon() -> dict | None:
             user = ctx.users().get()
             if user:
                 records, today = ctx.records().all(), clock_today()
-                icon = {"mood": MOOD[gap_stage(gap_days(records, today))],
+                icon = {"mascot": mascots.pick(user.get("mascot")), "mood": MOOD[gap_stage(gap_days(records, today))],
                         "badge": goal_left(records, today, user.get("weekly_goal", 3))}
     except HTTPException:
         icon = None
@@ -36,7 +37,14 @@ def app_icon() -> dict | None:
 
 
 def register(app) -> None:
-    app.context_processor(lambda: {"app_icon": app_icon()})
+    def _mascot():
+        icon = app_icon()
+        animal = icon["mascot"] if icon else mascots.DEFAULT
+        # 템플릿에서: mascot_img('happy') → 내 핏이의 웃는 그림 경로, mascot_name → '곰' 등
+        return {"app_icon": icon, "mascot": animal, "mascot_name": mascots.MASCOTS[animal],
+                "mascot_img": lambda pose: mascots.image(animal, pose),
+                "mascot_favicon": lambda mood: mascots.favicon(animal, mood)}
+    app.context_processor(_mascot)
 
 
 @bp.get("/")

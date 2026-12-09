@@ -49,6 +49,16 @@
     </fieldset>
 
     <fieldset>
+      <legend>나의 핏이</legend>
+      <div class="mascot-pick">
+        {% for key, name in mascots.items() %}
+        <label><input type="radio" name="mascot" value="{{ key }}" {{ 'checked' if form.mascot == key }}><img src="{{ url_for('static', filename=mascot_image(key, 'base')) }}" alt="" loading="lazy">{{ name }}</label>
+        {% endfor %}
+      </div>
+      <span class="hint">함께 운동할 친구를 골라요. 운동을 쉬면 표정이 바뀌고, 레벨이 오르면 몸이 탄탄해져요.</span>
+    </fieldset>
+
+    <fieldset>
       <legend>주간 운동 목표</legend>
       <label class="field"><span class="field-label">일주일에 운동할 날</span>
         <select name="weekly_goal" style="font:inherit;width:100%;padding:10px">

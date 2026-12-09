@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 {# 탭 아이콘: 홈 화면은 보이는 곰(시연용 ?stage= 포함)과, 다른 화면은 운동을 쉰 날짜에 따른 표정과 같다 #}
 {% set icon_mood = mood if mood is defined else (app_icon.mood if app_icon else 'happy') %}
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='img/bear/favicon-' ~ icon_mood ~ '.png') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename=mascot_favicon(icon_mood)) }}">
 <link rel="manifest" href="{{ url_for('pwa.manifest') }}">
 <meta name="theme-color" content="#32B291">
 <meta name="apple-mobile-web-app-capable" content="yes">

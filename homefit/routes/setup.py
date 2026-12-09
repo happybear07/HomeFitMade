@@ -8,6 +8,7 @@ from .. import context as ctx
 from ..logic.body import bmi, bmi_category
 from ..models import LEVELS
 from ..logic.motivation import goal_value
+from ..logic import mascot as mascots
 
 bp = Blueprint("setup", __name__)
 
@@ -35,11 +36,14 @@ def edit():
     if user:
         form = {"height": f"{user['height_cm']:g}", "weight": f"{user['weight_kg']:g}", "level": user["level"]}
     form['weekly_goal'] = user.get('weekly_goal', 3) if user else 3
+    form['mascot'] = mascots.pick((user or {}).get('mascot'))
     errors = {}
 
     if request.method == "POST":
         form = {k: request.form.get(k, "").strip() for k in ("height", "weight", "level")}
         form["weekly_goal"] = goal_value(request.form.get("weekly_goal"), user.get("weekly_goal", 3) if user else 3)
+        chosen = request.form.get("mascot")   # 목록에 없는 값이면 저장된 핏이를 그대로 둔다
+        form["mascot"] = chosen if chosen in mascots.MASCOTS else mascots.pick((user or {}).get("mascot"))
         height, errors["height"] = _number(form["height"], *config.HEIGHT_RANGE, "키", "cm")
         weight, errors["weight"] = _number(form["weight"], *config.WEIGHT_RANGE, "몸무게", "kg")
         if form["level"] not in LEVELS:
@@ -50,6 +54,7 @@ def edit():
             ctx.users().save({
                 "height_cm": height, "weight_kg": weight, "level": form["level"],
                 "weekly_goal": form["weekly_goal"],
+                "mascot": form["mascot"],
                 "favorites": (user or {}).get("favorites", []),
                 "avoided": (user or {}).get("avoided", []),
                 # 난이도를 바꾸면 자동 조정 배율은 처음(1.0)부터 다시 시작
@@ -69,4 +74,5 @@ def edit():
         "setup.html", form=form, errors=errors, levels=LEVELS, level_hint=LEVEL_HINT,
         bmi=value, category=bmi_category(value) if value else None,
         marker=min(max(value or 0, 12), 34) / 35 * 100, first_time=user is None,
+        mascots=mascots.MASCOTS, mascot_image=mascots.image,
     )

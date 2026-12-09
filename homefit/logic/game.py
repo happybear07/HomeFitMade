@@ -48,5 +48,6 @@ def growth(level):
     """Visible fictional strength increases each level up to level 20."""
     level=max(1,int(level)); stage=min(level,20); n=stage-1
     title='새싹 핏이' if level<3 else '운동 초심자' if level<6 else '탄탄한 핏이' if level<10 else '강철 핏이' if level<20 else '마스터 핏이'
-    return dict(level=level,stage=stage,title=title,shoulder=31+n*1.15,arm=10+n*.43,
+    from .mascot import body_stage   # 몸 그림: 기본 → 탄탄(Lv.6) → 근육(Lv.10)
+    return dict(level=level,stage=stage,title=title,body=body_stage(level),shoulder=31+n*1.15,arm=10+n*.43,
                 chest=24+n*.83,leg=12+n*.31,muscles=min(1,n/12),abs_lines=min(3,n//4))

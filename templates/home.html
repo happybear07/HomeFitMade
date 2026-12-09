@@ -38,7 +38,7 @@
     {% endif %}
   </div>
   <div class="bear-circle {{ mood }}" style="background: {{ {'happy': '#D8F7EE', 'sad': '#ECE7E6', 'angry': '#FDECEA', 'fallen': '#E6E1E0'}[mood] }}">
-    <img src="{{ url_for('static', filename='img/bear/' ~ mood ~ '.webp') }}" alt="{{ {'happy': '웃는 곰', 'sad': '시무룩한 곰', 'angry': '화난 곰', 'fallen': '지쳐서 쓰러진 곰'}[mood] }}">
+    <img src="{{ url_for('static', filename=mascot_img(mood)) }}" alt="{{ {'happy': '웃는 ', 'sad': '시무룩한 ', 'angry': '화난 ', 'fallen': '지쳐서 쓰러진 '}[mood] ~ mascot_name }}">
   </div>
 </section>
 
