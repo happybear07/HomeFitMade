@@ -53,19 +53,19 @@ def test_pages_carry_mood_icon_and_badge(tmp_path):
 
     signup(c, "alpha"); profile(c)                                          # 주 3일 목표
     page = c.get("/records").get_data(as_text=True)
-    assert "favicon-happy.png" in page and 'data-badge="3"' in page
+    assert "favicon-happy.png" in page and 'data-badge="0"' in page          # 기록이 없으면 쉰 날짜 0
 
     owner = store.authenticate("alpha", PW)
     repo = store.record_repo(owner)
     today = clock_today()
     repo.append(rec(today, "t1"))
-    assert 'data-badge="2"' in c.get("/records").get_data(as_text=True)    # 오늘 하나 하면 2일 남음
+    assert 'data-badge="0"' in c.get("/records").get_data(as_text=True)    # 오늘 운동했으면 배지 없음(0)
 
     # 마지막 운동이 10일 전이면 화난 곰(g2)
     for r in repo.all():
         repo.update(r["id"], date=(today - timedelta(days=10)).isoformat())
     page = c.get("/records").get_data(as_text=True)
-    assert "favicon-angry.png" in page
+    assert "favicon-angry.png" in page and 'data-badge="10"' in page       # 배지 = 쉰 날짜(핏이 알림과 같은 숫자)
     # 홈 화면 시연용 ?stage= 는 탭 아이콘도 같이 바꾼다
     assert "favicon-fallen.png" in c.get("/?stage=g3").get_data(as_text=True)
 
@@ -76,7 +76,7 @@ def test_choose_mascot_changes_every_picture(tmp_path):
     signup(c, "bravo"); profile(c)
     page = c.get("/setup").get_data(as_text=True)
     assert 'value="bear" checked' in page and "img/mascot/cat/base.webp" in page   # 기본은 곰, 네 동물 다 보임
-    assert "img/mascot/bear/happy.webp" in c.get("/").get_data(as_text=True)
+    assert "img/bear/level0.svg" in c.get("/").get_data(as_text=True)              # 곰은 핏이 11단계 그림
     post(c, "/setup", {"height": "175", "weight": "70", "level": "중급", "weekly_goal": "3", "mascot": "rabbit"})
     home = c.get("/").get_data(as_text=True)
     assert "img/mascot/rabbit/happy.webp" in home and "img/mascot/rabbit/favicon-happy.png" in home
