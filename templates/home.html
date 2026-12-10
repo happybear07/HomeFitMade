@@ -15,7 +15,7 @@
     <div class="d">
       <span class="lbl">{{ '월화수목금토일'[loop.index0] }}</span>
       <span class="day {{ mark }} num" {% if mark == 'today' or d == today %}aria-current="date"{% endif %}
-            title="{{ {'done': '완료', 'stopped': '중단', 'today': '오늘', 'later': '', 'empty': '쉰 날'}[mark] }}">{{ d.day }}</span>
+            title="{{ {'done': '완료', 'shield': '보호권', 'stopped': '중단', 'today': '오늘', 'later': '', 'empty': '쉰 날'}[mark] }}">{{ d.day }}</span>
     </div>
     {% endfor %}
   </div>
@@ -40,6 +40,17 @@
     <img src="{{ url_for('static', filename=mascot_img(mood)) }}" alt="{{ {'happy': '웃는 ', 'sad': '시무룩한 ', 'angry': '화난 ', 'fallen': '지쳐서 쓰러진 '}[mood] ~ mascot_name }}">
   </div>
 </section>
+
+{% if shield and shield.kind == 'yesterday' %}
+{# 어제 하루를 쉬어 연속이 끊긴 순간: 코인으로 어제를 지킬지 묻는다 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+<form class="card sh-offer" method="post" action="{{ url_for('game.use_shield') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="day" value="{{ shield.day.isoformat() }}">
+  <span class="sh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
+  <div class="sh-txt"><strong>어제 쉰 날을 지킬까요?</strong><span class="small">보호권 {{ shield_price }} C · 연속 기록이 이어져요</span></div>
+  <button class="hf-mini" type="submit" {{ 'disabled' if not game or game.coins < shield_price }}>{{ '🛡 지키기' if game and game.coins >= shield_price else '코인 부족' }}</button>
+</form>
+{% endif %}
 
 {% if account %}<div class="hf-account-link"><span>{{ account.username }}님</span><a href="{{ url_for('account.settings') }}">계정 · 개인정보</a></div>{% endif %}
 {# 대결·랭크 바로가기: 글 대신 아이콘 타일 한 줄. 자세한 설명은 aria-label(화면 읽기)에 둔다 #}

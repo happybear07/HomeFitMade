@@ -203,6 +203,8 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .cell.stopped { border: 1.5px dashed #8A8381; color: var(--text-body); }
 .cell.today { background: var(--selected); color: #FFFFFF; font-weight: 800; box-shadow: 0 6px 14px rgba(28, 116, 96, .25); }
 .cell.later { color: #8A8381; }
+/* 연속 기록 보호권으로 지킨 날(v1.8.0) */
+.day.shield, .cell.shield { background: #E8EAF4; color: #4A5899; font-weight: 700; box-shadow: inset 0 0 0 1.5px #A9B2DC; }
 .legend { display: flex; gap: 16px; justify-content: center; margin-top: 12px; font-size: 12px; color: var(--text-sub); }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }

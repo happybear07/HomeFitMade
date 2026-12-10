@@ -89,4 +89,5 @@ def raid_state(records, today, parts):
                 defeated=raw>=boss['hp'],daily=daily,today_damage=daily[today.weekday()]['damage'],
                 wins=len(defeated),earned=len(defeated)*REWARD,xp=len(defeated)*XP_REWARD,
                 reward=REWARD,xp_reward=XP_REWARD,chart_max=max([boss['hp'], *[d['damage'] for d in daily]]),
-                titles=sorted({boss_for(w)['title'] for w in defeated}))
+                titles=sorted({boss_for(w)['title'] for w in defeated}),
+                defeated_keys=sorted({boss_for(w)['key'] for w in defeated}))

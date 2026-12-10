@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json, os, re, sqlite3, time, uuid, hashlib, hmac, secrets
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 from cryptography.fernet import Fernet
 def generate_password_hash(password):
@@ -62,6 +63,7 @@ class AccountStore:
             CREATE TABLE IF NOT EXISTS battle_queue(owner INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, exercise TEXT NOT NULL, joined REAL NOT NULL, seen REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS habit_checks(owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, day TEXT NOT NULL, quest TEXT NOT NULL, PRIMARY KEY(owner,day,quest));
+            CREATE TABLE IF NOT EXISTS streak_shields(owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, day TEXT NOT NULL, price INTEGER NOT NULL CHECK(price>=0), PRIMARY KEY(owner,day));
             CREATE TABLE IF NOT EXISTS league_xp(owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, key TEXT NOT NULL, week TEXT NOT NULL, xp INTEGER NOT NULL CHECK(xp>=0), at REAL NOT NULL, PRIMARY KEY(owner,key));
             CREATE INDEX IF NOT EXISTS league_xp_week ON league_xp(week,owner);
             CREATE TABLE IF NOT EXISTS league_members(week TEXT NOT NULL, owner INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, tier INTEGER NOT NULL, grp INTEGER NOT NULL, PRIMARY KEY(week,owner));
@@ -188,7 +190,8 @@ class AccountStore:
                     'ratings':{ex:self._rating(c,owner,ex) for ex in EXERCISES},
                     'league_xp':[dict(r) for r in c.execute('SELECT key,week,xp,at FROM league_xp WHERE owner=? ORDER BY at',(owner,))],
                     'league_weeks':[dict(r) for r in c.execute('SELECT week,tier,grp FROM league_members WHERE owner=? ORDER BY week',(owner,))],
-                    'habit_checks':sorted(self._checks(c,owner))}
+                    'habit_checks':sorted(self._checks(c,owner)),
+                    'streak_shields':sorted(d.isoformat() for d in self._shields(c,owner))}
 
     # ── 푸시업·스쿼트 내기 ─────────────────────────────────────────
     def _challenge_row(self,row):
@@ -456,7 +459,23 @@ class AccountStore:
     def inventory(self,c,owner):
         rows=list(c.execute('SELECT sku,price FROM purchases WHERE owner=?',(owner,)))
         equipped={r['slot']:r['sku'] for r in c.execute('SELECT slot,sku FROM equipment WHERE owner=?',(owner,))}
-        return {r['sku'] for r in rows},sum(r['price'] for r in rows),equipped
+        # 쓴 코인 = 아이템 + 연속 기록 보호권
+        shield=c.execute('SELECT COALESCE(SUM(price),0) AS s FROM streak_shields WHERE owner=?',(owner,)).fetchone()['s']
+        return {r['sku'] for r in rows},sum(r['price'] for r in rows)+shield,equipped
+    def _shields(self,c,owner):
+        return {date.fromisoformat(r['day']) for r in c.execute('SELECT day FROM streak_shields WHERE owner=?',(owner,))}
+    def shields(self,owner):
+        with self.db() as c: return self._shields(c,owner)
+    def use_shield(self,owner,day,today,parts):
+        """연속 기록 보호권 사용(코인 차감). 실패하면 이유, 성공하면 None."""
+        from ..logic.game import SHIELD_PRICE, shield_error
+        from ..logic.streak import completed_dates
+        with self.db(True) as c:
+            error=shield_error(day,today,self._shields(c,owner),completed_dates(self.records(c,owner)))
+            if error: return error
+            if self._coins(c,owner,today,parts,time.time())<SHIELD_PRICE: return '코인이 부족해요.'
+            c.execute('INSERT INTO streak_shields VALUES(?,?,?)',(owner,day.isoformat(),SHIELD_PRICE))
+            return None
     def _checks(self,c,owner):
         return [(r['day'],r['quest']) for r in c.execute('SELECT day,quest FROM habit_checks WHERE owner=?',(owner,))]
     def check_habit(self,owner,day,quest):
@@ -473,8 +492,9 @@ class AccountStore:
             q=quest_state(self.records(c,owner),today,parts,self._checks(c,owner))
             owned,spent,equipped=self.inventory(c,owner)
             bet=self._bets(c,owner,time.time())
+            shields=self._shields(c,owner)
         return dict(q,owned=owned,spent=spent,bet=bet,coins=q['earned']-spent+bet,equipped=equipped,
-                    growth=growth(q['xp']//200+1))
+                    growth=growth(q['xp']//200+1),shields=sorted(shields))
     def buy(self,owner,sku,today,parts):
         from ..logic.game import ITEMS,quest_state
         item=ITEMS.get(sku)
@@ -484,6 +504,7 @@ class AccountStore:
             q=quest_state(self.records(c,owner),today,parts,self._checks(c,owner))
             if sku in owned: return '이미 구매한 아이템이에요.'
             if q['xp']//200+1<item['level']: return '레벨 조건을 먼저 달성해 주세요.'
+            if item.get('boss') and item['boss'] not in q['bosses']: return f"{item['boss_name']}을 먼저 쓰러뜨려 주세요."
             if q['earned']-spent+self._bets(c,owner,time.time())<item['price']: return '코인이 부족해요.'
             c.execute('INSERT INTO purchases VALUES(?,?,?)',(owner,sku,item['price']))
             return None

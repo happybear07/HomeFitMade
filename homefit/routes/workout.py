@@ -229,7 +229,7 @@ def complete():
         part = by_id[it["id"]].part if it["id"] in by_id else "기타"
         parts[part] = parts.get(part, 0) + 1
     return render_template("complete.html", record=record, parts=parts, count=len(done_items),
-                           streak=streak_days(ctx.records().all(), today()), feedback=FEEDBACK,
+                           streak=streak_days(ctx.records().all(), today(), ctx.shields()), feedback=FEEDBACK,
                            coach_names={eid:ex.name for eid,ex in by_id.items()},
                            coach=motivation(ctx.records().all(), today(), (ctx.users().get() or {}).get("weekly_goal", 3)))
 

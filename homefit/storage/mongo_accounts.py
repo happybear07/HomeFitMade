@@ -12,7 +12,7 @@ import json
 import secrets
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from cryptography.fernet import Fernet
 from pymongo import ASCENDING, DESCENDING, ReturnDocument
@@ -44,6 +44,7 @@ class MongoAccountStore:
         d.purchases.create_index([("owner", ASCENDING), ("sku", ASCENDING)], unique=True)
         d.equipment.create_index([("owner", ASCENDING), ("slot", ASCENDING)], unique=True)
         d.habit_checks.create_index([("owner", ASCENDING), ("day", ASCENDING), ("quest", ASCENDING)], unique=True)
+        d.streak_shields.create_index([("owner", ASCENDING), ("day", ASCENDING)], unique=True)
         d.auth_sessions.create_index("expires", expireAfterSeconds=0)
         d.auth_sessions.create_index("owner")
         d.login_limits.create_index("until", expireAfterSeconds=0)
@@ -177,7 +178,7 @@ class MongoAccountStore:
         doc = self.db_.accounts.find_one({"_id": owner}, {"username": 1})
         for name in ("profiles", "battle_queue"):
             self.db_[name].delete_many({"_id": owner})
-        for name in ("workouts", "purchases", "equipment", "auth_sessions", "ratings", "league_xp", "league_members", "habit_checks"):
+        for name in ("workouts", "purchases", "equipment", "auth_sessions", "ratings", "league_xp", "league_members", "habit_checks", "streak_shields"):
             self.db_[name].delete_many({"owner": owner})
         if doc:
             self.db_.login_limits.delete_one({"_id": doc["username"]})
@@ -208,7 +209,26 @@ class MongoAccountStore:
     def inventory_of(self, owner):
         rows = list(self.db_.purchases.find({"owner": owner}))
         equipped = {d["slot"]: d["sku"] for d in self.db_.equipment.find({"owner": owner})}
-        return {r["sku"] for r in rows}, sum(int(r["price"]) for r in rows), equipped
+        shield = sum(int(d["price"]) for d in self.db_.streak_shields.find({"owner": owner}))   # 연속 기록 보호권
+        return {r["sku"] for r in rows}, sum(int(r["price"]) for r in rows) + shield, equipped
+
+    def shields(self, owner):
+        return {date.fromisoformat(d["day"]) for d in self.db_.streak_shields.find({"owner": owner})}
+
+    def use_shield(self, owner, day, today, parts):
+        """연속 기록 보호권 사용(코인 차감). 실패하면 이유, 성공하면 None."""
+        from ..logic.game import SHIELD_PRICE, shield_error
+        from ..logic.streak import completed_dates
+        error = shield_error(day, today, self.shields(owner), completed_dates(self.records_of(owner)))
+        if error:
+            return error
+        if self._coins(owner, today, parts, time.time()) < SHIELD_PRICE:
+            return "코인이 부족해요."
+        try:
+            self.db_.streak_shields.insert_one({"owner": owner, "day": day.isoformat(), "price": SHIELD_PRICE})
+        except DuplicateKeyError:
+            return "이미 보호권을 쓴 날이에요."
+        return None
 
     def _bets(self, owner, now):
         """친구 내기로 늘거나 줄어든 코인(진행 중인 판돈은 빼 둔다). 실시간 대결은 코인을 걸지 않는다."""
@@ -226,7 +246,7 @@ class MongoAccountStore:
         owned, spent, equipped = self.inventory_of(owner)
         bet = self._bets(owner, time.time())
         return dict(q, owned=owned, spent=spent, bet=bet, coins=q["earned"] - spent + bet, equipped=equipped,
-                    growth=growth(q["xp"] // 200 + 1))
+                    growth=growth(q["xp"] // 200 + 1), shields=sorted(self.shields(owner)))
 
     def buy(self, owner, sku, today, parts):
         from ..logic.game import ITEMS, quest_state
@@ -239,6 +259,8 @@ class MongoAccountStore:
         q = quest_state(self.records_of(owner), today, parts, self.checks_of(owner))
         if q["xp"] // 200 + 1 < item["level"]:
             return "레벨 조건을 먼저 달성해 주세요."
+        if item.get("boss") and item["boss"] not in q["bosses"]:
+            return f"{item['boss_name']}을 먼저 쓰러뜨려 주세요."
         if self._coins(owner, today, parts, time.time()) < item["price"]:
             return "코인이 부족해요."
         try:
@@ -275,7 +297,8 @@ class MongoAccountStore:
                               for d in self.db_.league_xp.find({"owner": owner}).sort("at", ASCENDING)],
                 "league_weeks": [{k: d[k] for k in ("week", "tier", "grp")}
                                  for d in self.db_.league_members.find({"owner": owner}).sort("week", ASCENDING)],
-                "habit_checks": sorted(self.checks_of(owner))}
+                "habit_checks": sorted(self.checks_of(owner)),
+                "streak_shields": sorted(d.isoformat() for d in self.shields(owner))}
 
     # ── 내기 ───────────────────────────────────────────────
     def _names(self, ids):

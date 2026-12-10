@@ -33,6 +33,15 @@ def records() -> RecordRepo:
     return current_app.extensions['homefit_accounts'].record_repo(account['id'])
 
 
+def shields() -> set:
+    """연속 기록 보호권을 쓴 날짜(v1.8.0). 계정 저장소가 없는 예전 테스트 모드에서는 빈 집합."""
+    account = g.get('account')
+    store = current_app.extensions.get('homefit_accounts')
+    if not account or store is None or current_app.config.get('LEGACY_TEST_MODE'):
+        return set()
+    return store.shields(account['id'])
+
+
 def video_path(exercise_id: str) -> Path:
     """시범 영상 경로는 규칙으로 정한다: static/videos/{운동 id}.mp4 (exercises.json은 고치지 않는다)."""
     return _h().video_dir / f"{exercise_id}.mp4"

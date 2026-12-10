@@ -22,21 +22,23 @@ def stopped_dates(records: list[dict]) -> set[date]:
     return stopped - completed_dates(records)
 
 
-def gap_days(records: list[dict], today: date) -> int:
-    """오늘 − 마지막으로 완료한 날짜. 완료 기록이 없으면 0(첫 사용자는 기본 화면, E-3)."""
+def gap_days(records: list[dict], today: date, shields=()) -> int:
+    """오늘 − 마지막으로 완료한(또는 보호권으로 지킨) 날짜. 완료 기록이 없으면 0(첫 사용자는 기본 화면, E-3)."""
     done = completed_dates(records)
     if not done:
         return 0
-    return max(0, (today - max(done)).days)
+    kept = done | {d for d in shields if d <= today}
+    return max(0, (today - max(kept)).days)
 
 
-def streak_days(records: list[dict], today: date) -> int:
-    """오늘 완료했으면 오늘부터, 아니면 어제부터 거꾸로 이어진 완료 날짜 수."""
-    done = completed_dates(records)
-    day = today if today in done else today - timedelta(days=1)
+def streak_days(records: list[dict], today: date, shields=()) -> int:
+    """오늘 완료했으면 오늘부터, 아니면 어제부터 거꾸로 이어진 완료 날짜 수.
+    보호권을 쓴 날(shields)은 세지 않고 다리처럼 건너뛴다(연속이 끊기지 않음)."""
+    done, kept = completed_dates(records), set(shields)
+    day = today if (today in done or today in kept) else today - timedelta(days=1)
     count = 0
-    while day in done:
-        count += 1
+    while day in done or day in kept:
+        count += day in done
         day -= timedelta(days=1)
     return count
 
@@ -52,9 +54,11 @@ def gap_stage(gap: int) -> str:
     return "g3"
 
 
-def _mark(day: date, today: date, done: set[date], stopped: set[date]) -> str:
+def _mark(day: date, today: date, done: set[date], stopped: set[date], shields=()) -> str:
     if day in done:
         return "done"
+    if day in shields:
+        return "shield"
     if day == today:
         return "today"
     if day > today:
@@ -64,11 +68,11 @@ def _mark(day: date, today: date, done: set[date], stopped: set[date]) -> str:
     return "empty"
 
 
-def week_marks(records: list[dict], today: date) -> list[tuple[date, str]]:
-    """홈 헤더의 이번 주(월~일) 7칸: done / stopped / today / later / empty."""
-    done, stopped = completed_dates(records), stopped_dates(records)
+def week_marks(records: list[dict], today: date, shields=()) -> list[tuple[date, str]]:
+    """홈 헤더의 이번 주(월~일) 7칸: done / shield / stopped / today / later / empty."""
+    done, stopped, kept = completed_dates(records), stopped_dates(records), set(shields)
     monday = today - timedelta(days=today.weekday())
-    return [(d, _mark(d, today, done, stopped)) for d in (monday + timedelta(days=i) for i in range(7))]
+    return [(d, _mark(d, today, done, stopped, kept)) for d in (monday + timedelta(days=i) for i in range(7))]
 
 
 def goal_left(records: list[dict], today: date, weekly_goal: int) -> int:
@@ -82,8 +86,8 @@ def goal_left(records: list[dict], today: date, weekly_goal: int) -> int:
     return max(0, goal - done)
 
 
-def month_marks(records: list[dict], year: int, month: int, today: date) -> list[tuple[date, str]]:
+def month_marks(records: list[dict], year: int, month: int, today: date, shields=()) -> list[tuple[date, str]]:
     """기록 화면 달력: 그 달 1일~말일의 표시 상태."""
-    done, stopped = completed_dates(records), stopped_dates(records)
+    done, stopped, kept = completed_dates(records), stopped_dates(records), set(shields)
     last = calendar.monthrange(year, month)[1]
-    return [(d, _mark(d, today, done, stopped)) for d in (date(year, month, n) for n in range(1, last + 1))]
+    return [(d, _mark(d, today, done, stopped, kept)) for d in (date(year, month, n) for n in range(1, last + 1))]

@@ -12,7 +12,44 @@ ITEMS = {
     'rose_medal': {'name':'로즈 메달','price':160,'slot':'medal','color':'#ECA6AB','level':4,'icon':'🏅'},
     'forest_room': {'name':'숲속 운동실','price':120,'slot':'room','color':'#D3EEE0','level':3,'icon':'🌿'},
     'sunset_room': {'name':'노을 운동실','price':180,'slot':'room','color':'#F8DDC8','level':5,'icon':'🌅'},
+    # 보스 전리품(v1.8.0): 그 주간 보스를 한 번이라도 쓰러뜨려야 상점에 열린다. 레벨 조건은 없다.
+    'frost_band': {'name':'얼음뿔 머리띠','price':90,'slot':'head','color':'#BFE8FA','level':1,'icon':'❄️','boss':'dragon','boss_name':'나태의 얼음용'},
+    'flame_suit': {'name':'불꽃 마왕 운동복','price':150,'slot':'body','color':'#FF8A3D','level':1,'icon':'🔥','boss':'fire','boss_name':'불꽃의 마왕'},
+    'slime_crown': {'name':'슬라임 왕관 메달','price':130,'slot':'medal','color':'#C9B6FF','level':1,'icon':'👑','boss':'slime','boss_name':'어둠의 슬라임 킹'},
+    'moss_room': {'name':'이끼 동굴 운동실','price':120,'slot':'room','color':'#DDEFD9','level':1,'icon':'🪨','boss':'golem','boss_name':'게으름 골렘'},
 }
+
+# 연속 기록 보호권(v1.8.0): 코인으로 쉬는 날 하루를 지킨다. 연속 일수는 늘지 않고 끊기지만 않는다.
+# 오늘(아직 운동 안 한 날) 또는 어제(운동을 못 한 날)에만 쓸 수 있고, 한 주(월~일)에 한 번까지.
+SHIELD_PRICE = 50
+
+
+def shield_error(day, today, shields, done):
+    """보호권을 쓸 수 없으면 이유, 쓸 수 있으면 None. shields·done: date 집합."""
+    if day not in (today, today - timedelta(days=1)):
+        return '보호권은 오늘이나 어제에만 쓸 수 있어요.'
+    if day in done:
+        return '이미 운동한 날이라 보호권이 필요 없어요.'
+    if day in shields:
+        return '이미 보호권을 쓴 날이에요.'
+    week = day - timedelta(days=day.weekday())
+    if any(week <= s <= week + timedelta(days=6) for s in shields):
+        return '보호권은 한 주에 한 번만 쓸 수 있어요.'
+    return None
+
+
+def shield_offer(today, shields, done):
+    """홈에 보여 줄 보호권 제안: 끊긴 어제를 이어 붙이거나, 아직 운동 안 한 오늘을 지킨다. 해당 없으면 None."""
+    yesterday = today - timedelta(days=1)
+    before = yesterday - timedelta(days=1)
+    if today in done or today in shields:
+        return None
+    # 그제까지 이어지던 연속이 어제 끊겼다면 어제를 메우는 게 먼저
+    if (before in done or before in shields) and shield_error(yesterday, today, shields, done) is None:
+        return {'day': yesterday, 'kind': 'yesterday'}
+    if (yesterday in done or yesterday in shields) and shield_error(today, today, shields, done) is None:
+        return {'day': today, 'kind': 'today'}
+    return None
 
 def _date(record):
     try: return date.fromisoformat(record['date'])
@@ -56,7 +93,8 @@ def quest_state(records, today, parts_by_id, checks=()):
     monday=today-timedelta(days=today.weekday())
     raid=raid_state(records,today,parts_by_id)
     return {'earned':earned+raid['earned'],'daily':[dict(q,done=finished(q)) for q in daily(today)],
-            'weekly':[dict(q,done=finished(q)) for q in weekly(monday)],'xp':len(days)*50+raid['xp']}
+            'weekly':[dict(q,done=finished(q)) for q in weekly(monday)],'xp':len(days)*50+raid['xp'],
+            'bosses':raid['defeated_keys']}
 
 def growth(level):
     """Visible fictional strength increases each level up to level 20."""

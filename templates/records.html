@@ -21,13 +21,14 @@
     {% for _ in range(lead) %}<span></span>{% endfor %}
     {% for d, mark in marks %}
       <span class="cell {{ mark }} num" {% if mark == 'today' %}aria-current="date"{% endif %}
-            {% if mark in ('done', 'stopped') %}title="{{ '완료' if mark == 'done' else '중단' }}"{% endif %}>{{ d.day }}</span>
+            {% if mark in ('done', 'stopped', 'shield') %}title="{{ {'done': '완료', 'stopped': '중단', 'shield': '보호권'}[mark] }}"{% endif %}>{{ d.day }}</span>
     {% endfor %}
   </div>
   <div class="legend">
     <span><i style="background: #D8F7EE; box-shadow: inset 0 0 0 1px #9FD9C8"></i>완료</span>
     <span><i style="border: 1.5px dashed #8A8381; box-sizing: border-box"></i>중단</span>
     <span><i style="background: #1C7460"></i>오늘</span>
+    <span><i style="background: #E8EAF4; box-shadow: inset 0 0 0 1px #A9B2DC"></i>보호권</span>
   </div>
 </section>
 

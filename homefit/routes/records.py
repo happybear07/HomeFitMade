@@ -44,7 +44,7 @@ def show():
     year, month = _month(request.args.get("month"), today)
     all_records = ctx.records().all()
     in_month = [r for r in all_records if r["date"].startswith(f"{year:04d}-{month:02d}")]
-    marks = month_marks(all_records, year, month, today)
+    marks = month_marks(all_records, year, month, today, ctx.shields())
 
     by_id = ctx.exercises().by_id
     sets = {p: 0 for p in PARTS}
@@ -61,7 +61,7 @@ def show():
         lead=(date(year, month, 1).weekday() + 1) % 7,   # 일요일 시작 달력의 앞 빈칸 수
         done_days=sum(1 for _, m in marks if m == "done"),
         stopped=sum(1 for r in in_month if not r.get("completed")),
-        streak=streak_days(all_records, today),
+        streak=streak_days(all_records, today, ctx.shields()),
         sets=sets, total_sets=sum(sets.values()), donut=_donut(sets), circ=CIRC, weakest=weakest,
         recent=list(reversed(all_records))[:5],
         prev=f"{prev_m[0]:04d}-{prev_m[1]:02d}", next=f"{next_m[0]:04d}-{next_m[1]:02d}",
