@@ -39,8 +39,8 @@ def test_every_mascot_has_every_picture():
 def test_mascot_rules():
     assert pick("cat") == "cat" and pick("dragon") == "bear" and pick(None) == "bear"
     assert [body_stage(n) for n in (1, 5, 6, 9, 10, 20)] == ["base", "base", "toned", "toned", "buff", "buff"]
-    assert image("puppy", "sad") == "img/mascot/puppy/sad.svg"
-    assert image("puppy", "../x") == "img/mascot/puppy/happy.svg"        # 이상한 값은 기본 표정
+    assert image("puppy", "sad") == "img/mascot/puppy/sad.webp"
+    assert image("puppy", "../x") == "img/mascot/puppy/happy.webp"        # 이상한 값은 기본 표정
     assert favicon("rabbit", "angry") == "img/mascot/rabbit/favicon-angry.png"
 
 
@@ -75,18 +75,18 @@ def test_choose_mascot_changes_every_picture(tmp_path):
     c = app.test_client()
     signup(c, "bravo"); profile(c)
     page = c.get("/setup").get_data(as_text=True)
-    assert 'value="bear" checked' in page and "img/mascot/cat/head.svg" in page   # 기본은 곰, 네 동물 다 보임
-    assert "img/mascot/bear/level0.svg" in c.get("/").get_data(as_text=True)              # 곰은 핏이 11단계 그림
+    assert 'value="bear" checked' in page and "img/mascot/cat/base.webp" in page   # 기본은 곰, 네 동물 다 보임
+    assert "img/mascot/bear/level0.webp" in c.get("/").get_data(as_text=True)              # 곰은 핏이 11단계 그림
     post(c, "/setup", {"height": "175", "weight": "70", "level": "중급", "weekly_goal": "3", "mascot": "rabbit"})
     home = c.get("/").get_data(as_text=True)
-    assert "img/mascot/rabbit/level0.svg" in home and "img/mascot/rabbit/favicon-happy.png" in home
-    assert "img/mascot/rabbit/head.svg" in home                                  # 나의 핏이(Lv.1) 성장 그림
+    assert "img/mascot/rabbit/level0.webp" in home and "img/mascot/rabbit/favicon-happy.png" in home
+    assert "img/mascot/rabbit/base.webp" in home                                  # 나의 핏이(Lv.1) 성장 그림
     assert "img/mascot/bear/" not in home
     shop = c.get("/shop").get_data(as_text=True)
-    assert "img/mascot/rabbit/head.svg" in shop and "#F4EEE8" in shop   # 성장 미리보기
+    assert "img/mascot/rabbit/toned.webp" in shop and "img/mascot/rabbit/buff.webp" in shop   # 성장 미리보기
     # 다른 값을 보내도 저장된 동물은 그대로(이상한 값은 무시)
     post(c, "/setup", {"height": "175", "weight": "70", "level": "중급", "weekly_goal": "3", "mascot": "dragon"})
-    assert "img/mascot/rabbit/level0.svg" in c.get("/").get_data(as_text=True)
+    assert "img/mascot/rabbit/level0.webp" in c.get("/").get_data(as_text=True)
 
 
 def test_every_mascot_has_eleven_level_pictures(tmp_path):
@@ -103,4 +103,4 @@ def test_every_mascot_has_eleven_level_pictures(tmp_path):
     signup(c, "charlie"); profile(c)
     post(c, "/setup", {"height": "175", "weight": "70", "level": "중급", "weekly_goal": "3", "mascot": "cat"})
     home = c.get("/?bear=8").get_data(as_text=True)
-    assert "img/mascot/cat/level8.svg" in home and "고양이" in home
+    assert "img/mascot/cat/level8.webp" in home and "고양이" in home
