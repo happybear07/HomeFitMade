@@ -30,10 +30,10 @@ def test_every_level_has_text_and_picture():
 def test_demo_param_shows_each_level(user_client):
     for level in range(BEAR_LEVELS):
         page = user_client.get(f"/?bear={level}").get_data(as_text=True)
-        assert f"img/mascot/bear/level{level}.svg" in page
+        assert f"img/mascot/bear/level{level}.webp" in page
         assert BEAR_TEXT[level][2].replace('"', "&#34;") in page
 
 
 def test_bad_demo_param_is_ignored(user_client):
     page = user_client.get("/?bear=99").get_data(as_text=True)
-    assert "img/mascot/bear/level0.svg" in page
+    assert "img/mascot/bear/level0.webp" in page
