@@ -96,6 +96,36 @@ def quest_state(records, today, parts_by_id, checks=()):
             'weekly':[dict(q,done=finished(q)) for q in weekly(monday)],'xp':len(days)*50+raid['xp'],
             'bosses':raid['defeated_keys']}
 
+XP_PER_LEVEL = 200
+
+
+def level_of(xp):
+    """경험치 → 핏이 레벨(200 XP마다 1레벨, Lv.1부터)."""
+    return int(xp) // XP_PER_LEVEL + 1
+
+
+def buy_error(sku, owned, level, coins, bosses):
+    """상점 구매 규칙. 살 수 없으면 이유, 살 수 있으면 None (SQLite·MongoDB 저장소가 같이 쓴다)."""
+    item = ITEMS.get(sku)
+    if not item:
+        return '존재하지 않는 아이템이에요.'
+    if sku in owned:
+        return '이미 구매한 아이템이에요.'
+    if level < item['level']:
+        return '레벨 조건을 먼저 달성해 주세요.'
+    if item.get('boss') and item['boss'] not in bosses:
+        return f"{item['boss_name']}을 먼저 쓰러뜨려 주세요."
+    if coins < item['price']:
+        return '코인이 부족해요.'
+    return None
+
+
+def game_view(quests, owned, spent, bet, equipped, shields):
+    """홈·상점·완료 화면에 넘기는 게임 정보 한 묶음. 코인 = 번 코인 − 쓴 코인 + 내기 결과."""
+    return dict(quests, owned=owned, spent=spent, bet=bet, coins=quests['earned'] - spent + bet,
+                equipped=equipped, growth=growth(level_of(quests['xp'])), shields=sorted(shields))
+
+
 def growth(level):
     """Visible fictional strength increases each level up to level 20."""
     level=max(1,int(level)); stage=min(level,20); n=stage-1

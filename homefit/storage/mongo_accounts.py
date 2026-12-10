@@ -241,30 +241,21 @@ class MongoAccountStore:
         return quest_state(self.records_of(owner), today, parts, self.checks_of(owner))["earned"] - spent + self._bets(owner, now)
 
     def game(self, owner, today, parts):
-        from ..logic.game import growth, quest_state
+        from ..logic.game import game_view, quest_state
         q = quest_state(self.records_of(owner), today, parts, self.checks_of(owner))
         owned, spent, equipped = self.inventory_of(owner)
-        bet = self._bets(owner, time.time())
-        return dict(q, owned=owned, spent=spent, bet=bet, coins=q["earned"] - spent + bet, equipped=equipped,
-                    growth=growth(q["xp"] // 200 + 1), shields=sorted(self.shields(owner)))
+        return game_view(q, owned, spent, self._bets(owner, time.time()), equipped, self.shields(owner))
 
     def buy(self, owner, sku, today, parts):
-        from ..logic.game import ITEMS, quest_state
-        item = ITEMS.get(sku)
-        if not item:
-            return "존재하지 않는 아이템이에요."
-        owned, _, _ = self.inventory_of(owner)
-        if sku in owned:
-            return "이미 구매한 아이템이에요."
+        from ..logic.game import ITEMS, buy_error, level_of, quest_state
+        owned, spent, _ = self.inventory_of(owner)
         q = quest_state(self.records_of(owner), today, parts, self.checks_of(owner))
-        if q["xp"] // 200 + 1 < item["level"]:
-            return "레벨 조건을 먼저 달성해 주세요."
-        if item.get("boss") and item["boss"] not in q["bosses"]:
-            return f"{item['boss_name']}을 먼저 쓰러뜨려 주세요."
-        if self._coins(owner, today, parts, time.time()) < item["price"]:
-            return "코인이 부족해요."
+        coins = q["earned"] - spent + self._bets(owner, time.time())
+        error = buy_error(sku, owned, level_of(q["xp"]), coins, q["bosses"])
+        if error:
+            return error
         try:
-            self.db_.purchases.insert_one({"owner": owner, "sku": sku, "price": int(item["price"])})
+            self.db_.purchases.insert_one({"owner": owner, "sku": sku, "price": int(ITEMS[sku]["price"])})
         except DuplicateKeyError:
             return "이미 구매한 아이템이에요."
         return None

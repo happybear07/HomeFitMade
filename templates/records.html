@@ -21,7 +21,7 @@
     {% for _ in range(lead) %}<span></span>{% endfor %}
     {# 오늘까지의 날짜는 눌러서 그날 기록을 본다 #}
     {% for d, mark in marks %}
-      {% set label = {'done': '완료', 'stopped': '중단', 'shield': '보호권', 'today': '오늘', 'empty': '쉰 날'}.get(mark, '') %}
+      {% set label = MARK_LABEL[mark] %}
       {% if mark == 'later' %}
       <span class="cell later num">{{ d.day }}</span>
       {% else %}

@@ -1,5 +1,6 @@
 """기존 기록으로부터 동기부여 지표를 계산하는 순수 함수."""
 from datetime import date, timedelta
+from .game import XP_PER_LEVEL, level_of
 
 
 def goal_value(value, default=3):
@@ -36,6 +37,6 @@ def motivation(records, today, goal=3):
     else:
         mission = '오늘 나에게 맞는 루틴을 하나 완료해 봐요.'
     return dict(goal=goal, weekly=weekly, percent=min(100, weekly*100//goal),
-                xp=xp, level=xp//200+1, level_xp=xp%200, days=len(days),
+                xp=xp, level=level_of(xp), level_xp=xp % XP_PER_LEVEL, days=len(days),
                 mission=mission, done_today=today in days, returning=returning,
                 badges=[label for n,label in [(1,'첫 운동'),(3,'꾸준한 시작'),(7,'7일 도전'),(14,'2주 성장'),(30,'30일 습관')] if len(days)>=n])

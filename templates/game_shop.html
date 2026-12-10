@@ -1,6 +1,17 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import back %}
 {% block title %}핏이 상점 · 홈핏 메이트{% endblock %}
+{# 아이템 칸 아래 버튼: 가진 아이템은 착용/해제, 아니면 구매(살 수 없으면 이유를 버튼에) #}
+{% macro item_button(sku, item, locked=false) -%}
+  {% if sku in game.owned %}
+  <form method="post" action="{{ url_for('game.equip') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit">{{ '착용 해제' if game.equipped.get(item.slot) == sku else '착용하기' }}</button></form>
+  {% elif locked %}
+  <button class="hf-mini" type="button" disabled>🔒 잠김</button>
+  {% else %}
+  {% set reason = '레벨 부족' if game.growth.level < item.level else '코인 부족' if game.coins < item.price else '' %}
+  <form method="post" action="{{ url_for('game.buy') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit" {{ 'disabled' if reason }}>{{ reason or '구매하기' }}</button></form>
+  {% endif %}
+{%- endmacro %}
 {% block body %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/boss.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
 <header class="topbar">{{ back(url_for('home.index')) }}<strong>{{ game.coins }} C</strong></header>
@@ -41,11 +52,7 @@
   <article class="card hf-shop-item">
     <div class="hf-swatch" style="background:{{ item.color }}">{{ item.icon }}</div><strong>{{ item.name }}</strong>
     <span class="small">{{ item.price }} C · Lv. {{ item.level }}</span>
-    {% if sku in game.owned %}
-      <form method="post" action="{{ url_for('game.equip') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit">{{ '착용 해제' if game.equipped.get(item.slot)==sku else '착용하기' }}</button></form>
-    {% else %}
-      <form method="post" action="{{ url_for('game.buy') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit" {{ 'disabled' if game.coins<item.price or game.growth.level<item.level }}>{{ '레벨 부족' if game.growth.level<item.level else '코인 부족' if game.coins<item.price else '구매하기' }}</button></form>
-    {% endif %}
+    {{ item_button(sku, item) }}
   </article>
   {% endfor %}
 </div></section>
@@ -63,13 +70,7 @@
     </div>
     <strong>{{ item.name }}</strong>
     <span class="small">{% if open %}{{ item.price }} C · ⚔️ {{ item.boss_name }} 처치{% else %}⚔️ {{ item.boss_name }} 처치하면 열려요{% endif %}</span>
-    {% if sku in game.owned %}
-      <form method="post" action="{{ url_for('game.equip') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit">{{ '착용 해제' if game.equipped.get(item.slot)==sku else '착용하기' }}</button></form>
-    {% elif open %}
-      <form method="post" action="{{ url_for('game.buy') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit" {{ 'disabled' if game.coins<item.price }}>{{ '코인 부족' if game.coins<item.price else '구매하기' }}</button></form>
-    {% else %}
-      <button class="hf-mini" type="button" disabled>🔒 잠김</button>
-    {% endif %}
+    {{ item_button(sku, item, locked=not open) }}
   </article>
   {% endfor %}
 </div></section>

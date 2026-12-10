@@ -33,13 +33,24 @@ def records() -> RecordRepo:
     return current_app.extensions['homefit_accounts'].record_repo(account['id'])
 
 
-def shields() -> set:
-    """연속 기록 보호권을 쓴 날짜(v1.8.0). 계정 저장소가 없는 예전 테스트 모드에서는 빈 집합."""
-    account = g.get('account')
+def part_map() -> dict[str, str]:
+    """운동 id → 부위(상체·하체·코어). 퀘스트·보스·코인 계산이 같이 쓴다."""
+    return {e.id: e.part for e in exercises().all}
+
+
+def account_store():
+    """로그인한 계정 저장소(SQLite 또는 MongoDB). 로그인 전이거나 예전 테스트 모드면 None.
+    리그·랭크·보호권처럼 계정에만 있는 기능은 이 값이 있을 때만 쓴다."""
     store = current_app.extensions.get('homefit_accounts')
-    if not account or store is None or current_app.config.get('LEGACY_TEST_MODE'):
-        return set()
-    return store.shields(account['id'])
+    if not g.get('account') or store is None or current_app.config.get('LEGACY_TEST_MODE'):
+        return None
+    return store
+
+
+def shields() -> set:
+    """연속 기록 보호권을 쓴 날짜(v1.8.0). 계정 저장소가 없으면 빈 집합."""
+    store = account_store()
+    return store.shields(g.account['id']) if store else set()
 
 
 def video_path(exercise_id: str) -> Path:

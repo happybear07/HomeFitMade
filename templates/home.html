@@ -15,7 +15,7 @@
     <div class="d">
       <span class="lbl">{{ '월화수목금토일'[loop.index0] }}</span>
       <span class="day {{ mark }} num" {% if mark == 'today' or d == today %}aria-current="date"{% endif %}
-            title="{{ {'done': '완료', 'shield': '보호권', 'stopped': '중단', 'today': '오늘', 'later': '', 'empty': '쉰 날'}[mark] }}">{{ d.day }}</span>
+            title="{{ MARK_LABEL[mark] }}">{{ d.day }}</span>
     </div>
     {% endfor %}
   </div>

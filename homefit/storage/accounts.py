@@ -486,27 +486,21 @@ class AccountStore:
             c.execute('INSERT OR IGNORE INTO habit_checks VALUES(?,?,?)',(owner,day.isoformat(),quest))
         return True
     def game(self,owner,today,parts):
-        from ..logic.game import quest_state, growth
+        from ..logic.game import quest_state, game_view
         with self.db() as c:
             c.execute('BEGIN')
             q=quest_state(self.records(c,owner),today,parts,self._checks(c,owner))
             owned,spent,equipped=self.inventory(c,owner)
-            bet=self._bets(c,owner,time.time())
-            shields=self._shields(c,owner)
-        return dict(q,owned=owned,spent=spent,bet=bet,coins=q['earned']-spent+bet,equipped=equipped,
-                    growth=growth(q['xp']//200+1),shields=sorted(shields))
+            return game_view(q,owned,spent,self._bets(c,owner,time.time()),equipped,self._shields(c,owner))
     def buy(self,owner,sku,today,parts):
-        from ..logic.game import ITEMS,quest_state
-        item=ITEMS.get(sku)
-        if not item: return '존재하지 않는 아이템이에요.'
+        from ..logic.game import ITEMS,quest_state,buy_error,level_of
         with self.db(True) as c:
             owned,spent,_=self.inventory(c,owner)
             q=quest_state(self.records(c,owner),today,parts,self._checks(c,owner))
-            if sku in owned: return '이미 구매한 아이템이에요.'
-            if q['xp']//200+1<item['level']: return '레벨 조건을 먼저 달성해 주세요.'
-            if item.get('boss') and item['boss'] not in q['bosses']: return f"{item['boss_name']}을 먼저 쓰러뜨려 주세요."
-            if q['earned']-spent+self._bets(c,owner,time.time())<item['price']: return '코인이 부족해요.'
-            c.execute('INSERT INTO purchases VALUES(?,?,?)',(owner,sku,item['price']))
+            coins=q['earned']-spent+self._bets(c,owner,time.time())
+            error=buy_error(sku,owned,level_of(q['xp']),coins,q['bosses'])
+            if error: return error
+            c.execute('INSERT INTO purchases VALUES(?,?,?)',(owner,sku,ITEMS[sku]['price']))
             return None
     def equip(self,owner,sku):
         from ..logic.game import ITEMS

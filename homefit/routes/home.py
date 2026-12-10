@@ -14,10 +14,6 @@ from ..logic import mascot as mascots
 from ..logic.streak import MOOD, STAGES, completed_dates, gap_days, gap_stage, goal_left, streak_days, week_marks
 from ..logic.game import SHIELD_PRICE, shield_offer
 
-
-def store_ready() -> bool:
-    return current_app.extensions.get("homefit_accounts") is not None and not current_app.config.get("LEGACY_TEST_MODE")
-
 bp = Blueprint("home", __name__)
 
 
@@ -64,7 +60,7 @@ def index():
     shields = ctx.shields()
     gap, streak = gap_days(records, today, shields), streak_days(records, today, shields)
     # 연속 기록 보호권 제안(어제가 비었거나 오늘 쉬는 날): 기록이 있을 때만
-    shield = shield_offer(today, shields, completed_dates(records)) if records and store_ready() else None
+    shield = shield_offer(today, shields, completed_dates(records)) if records and ctx.account_store() else None
     stage = gap_stage(gap)
     # 발표 시연용: /?stage=g2 처럼 붙이면 그 단계 화면을 미리 본다(기록은 바뀌지 않음)
     if request.args.get("stage") in STAGES:
@@ -73,18 +69,19 @@ def index():
 
     routine = current_routine(user, "전신")
     # 주간 리그 카드: 지금 티어와 이번 주 XP (계정 저장소가 없는 예전 테스트 모드에서는 숨김)
-    store, account = current_app.extensions.get("homefit_accounts"), g.get("account")
+    store, account = ctx.account_store(), g.get("account")
     league = rank = None
-    if store is not None and account and not current_app.config.get("LEGACY_TEST_MODE"):
+    if store:
         data = store.league(account["id"])
         league = dict(tier=league_rules.tier_info(data["tier"]), xp=data["xp"], joined=data["joined"])
         # 대결 종합 랭크 엠블럼: 배치 판을 마친 종목이 있어야 등급, 없으면 배치 중(?)
         placed = any(battle_rules.counted(store.rating(account["id"], key)) for key in battle_rules.EXERCISES)
         rank = battle_rules.grade(store.rating(account["id"])["rating"], placed)
+    week = week_marks(records, today, shields)
     return render_template(
         "home.html", stage=stage, mood=MOOD[stage], gap=gap, streak=streak,
-        has_records=bool(records), done_today=any(d == today and m == "done" for d, m in week_marks(records, today)),
-        week=week_marks(records, today, shields), today=today, user=user, shield=shield, shield_price=SHIELD_PRICE,
+        has_records=bool(records), done_today=any(d == today and m == "done" for d, m in week),
+        week=week, today=today, user=user, shield=shield, shield_price=SHIELD_PRICE,
         coach=motivation(records, today, user.get('weekly_goal', 3)),
         routine=routine, minutes=estimate_minutes(routine.items), by_id=ctx.exercises().by_id, league=league, rank=rank,
     )

@@ -31,7 +31,7 @@ def _state():
 
 def _raid_preview(state):
     return raid_preview(ctx.records().all(),state,ctx.users().get() or {},today(),
-                        {e.id:e.part for e in ctx.exercises().all})
+                        ctx.part_map())
 
 
 def _save(state: dict, completed: bool) -> None:
@@ -39,7 +39,7 @@ def _save(state: dict, completed: bool) -> None:
     user = ctx.users().get()
     if state.get('raid_practice'):
         day=today()
-        result=raid_state([virtual_record(state,user,day)],day,{e.id:e.part for e in ctx.exercises().all})
+        result=raid_state([virtual_record(state,user,day)],day,ctx.part_map())
         session['raid_practice_result']={'raid':result,'sets':sum(state['done'])}
         session.pop('workout',None)
         return
@@ -108,7 +108,7 @@ def start():
         if _state():
             flash('진행 중인 운동을 먼저 마무리해 주세요.','error')
             return redirect(url_for('workout.show'))
-        current = raid_state(ctx.records().all(),today(),{e.id:e.part for e in ctx.exercises().all})
+        current = raid_state(ctx.records().all(),today(),ctx.part_map())
         practice=bool(current['defeated'])
     part = request.form.get("part", "전신")
     part = part if part in PART_OPTIONS else "전신"

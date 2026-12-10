@@ -6,6 +6,8 @@ from pathlib import Path
 
 from flask import Flask
 
+from .logic.streak import MARK_LABEL
+
 DOW = "월화수목금토일"
 PART_TONE = {          # (배경, 아이콘·글자)
     "상체": ("#F6E9E3", "#A8735C"),
@@ -50,4 +52,5 @@ def exercise_images(static_dir: Path) -> frozenset[str]:
 def register(app: Flask) -> None:
     app.jinja_env.filters.update(part_bg=part_bg, part_fg=part_fg, dose=dose, ko_date=ko_date,
                                  amount=amount, minutes=minutes_text)
-    app.jinja_env.globals.update(DISCLAIMER=DISCLAIMER, EXERCISE_IMAGES=exercise_images(Path(app.static_folder)))
+    app.jinja_env.globals.update(DISCLAIMER=DISCLAIMER, EXERCISE_IMAGES=exercise_images(Path(app.static_folder)),
+                                 MARK_LABEL=MARK_LABEL)

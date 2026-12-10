@@ -19,10 +19,6 @@ from ..logic import league as league_rules
 bp = Blueprint("pose", __name__)
 
 
-def _parts():
-    return {e.id: e.part for e in ctx.exercises().all}
-
-
 def _view(ch: dict) -> dict:
     """화면에 보여 줄 모양: 내 역할, 상태, 내 코인 변화, 내 결과·상대 결과."""
     me = g.account["id"]
@@ -102,7 +98,7 @@ def result():
 @bp.get("/challenges")
 def challenges():
     mine = [_view(ch) for ch in store().challenges(g.account["id"])]
-    game = store().game(g.account["id"], today(), _parts())
+    game = store().game(g.account["id"], today(), ctx.part_map())
     return render_template("challenges.html", items=mine, coins=game["coins"], exercises=rules.EXERCISES,
                            stakes=rules.STAKES, limits=rules.TIME_LIMITS)
 
@@ -117,7 +113,7 @@ def create():
     if exercise not in rules.EXERCISES or stake not in rules.STAKES or limit not in rules.TIME_LIMITS:
         flash("운동, 코인, 제한 시간을 다시 골라 주세요.", "error")
         return redirect(url_for("pose.challenges"))
-    code, error = store().create_challenge(g.account["id"], exercise, stake, limit, today(), _parts())
+    code, error = store().create_challenge(g.account["id"], exercise, stake, limit, today(), ctx.part_map())
     if error:
         flash(error, "error")
         return redirect(url_for("pose.challenges"))
@@ -145,7 +141,7 @@ def detail(code):
 
 @bp.post("/c/<code>/join")
 def join(code):
-    error = store().join_challenge(code, g.account["id"], today(), _parts())
+    error = store().join_challenge(code, g.account["id"], today(), ctx.part_map())
     if error:
         flash(error, "error")
         return redirect(url_for("pose.detail", code=code))

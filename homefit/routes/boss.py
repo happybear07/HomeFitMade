@@ -10,7 +10,7 @@ bp = Blueprint('boss', __name__)
 def page():
     user = ctx.users().get()
     if user is None: return redirect(url_for('setup.edit'))
-    state = raid_state(ctx.records().all(), today(), {e.id:e.part for e in ctx.exercises().all})
+    state = raid_state(ctx.records().all(), today(), ctx.part_map())
     by_id = ctx.exercises().by_id
     camera_names = [by_id[i].name for i in CAMERA_IDS.values() if i in by_id]
     return render_template('boss.html',raid=state,today_idx=today().weekday(),camera_names=camera_names)
@@ -25,7 +25,7 @@ def result():
     record = ctx.records().get(session.get('last_record_id',''))
     if not record or not record.get('boss_live'):
         return redirect(url_for('boss.page'))
-    records=ctx.records().all(); day=today(); parts={e.id:e.part for e in ctx.exercises().all}
+    records=ctx.records().all(); day=today(); parts=ctx.part_map()
     state=raid_state(records,day,parts)
     without=raid_state([r for r in records if r.get('id')!=record['id']],day,parts)
     damage=max(0,without['remaining']-state['remaining'])

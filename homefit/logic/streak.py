@@ -10,6 +10,8 @@ from datetime import date, timedelta
 STAGES = ("g0", "g1", "g2", "g3")
 # 공백 단계별 마스코트 표정. 홈 화면 곰과 브라우저 탭 아이콘(favicon-<표정>.png)이 같이 바뀐다.
 MOOD = {"g0": "happy", "g1": "sad", "g2": "angry", "g3": "fallen"}
+# 주간 칸·달력 날짜 표시(_mark)의 이름. 홈과 기록 화면이 같이 쓴다.
+MARK_LABEL = {"done": "완료", "shield": "보호권", "stopped": "중단", "today": "오늘", "later": "", "empty": "쉰 날"}
 
 
 def completed_dates(records: list[dict]) -> set[date]:

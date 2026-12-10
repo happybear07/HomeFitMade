@@ -10,6 +10,7 @@ import time
 
 from flask import Blueprint, current_app, g, render_template
 
+from .. import context as ctx
 from ..logic import battle as battle_rules
 from ..logic import league as rules
 
@@ -22,11 +23,8 @@ def _store():
 
 def award(key: str, xp: int, cap: int | None = None) -> int:
     """로그인한 사람에게 XP를 준다. 같은 key는 한 번만(cap이 있으면 cap까지 누적). 준 XP를 돌려준다."""
-    account = g.get("account")
-    store = _store()
-    if not account or store is None or current_app.config.get("LEGACY_TEST_MODE"):
-        return 0
-    return store.league_award(account["id"], key, xp, cap=cap)
+    store = ctx.account_store()
+    return store.league_award(g.account["id"], key, xp, cap=cap) if store else 0
 
 
 @bp.get("/league")
