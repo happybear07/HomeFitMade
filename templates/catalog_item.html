@@ -29,7 +29,7 @@
   {% set video = video_url(ex.id) %}
   {% set sample = video and video_sample(ex.id) %}
   <div class="card dexd-demo demo-slot"{% if not video or sample %} data-demo="{{ ex.id }}" data-label="{{ ex.name }}"{% endif %}>
-    {% if video %}<video controls preload="none" playsinline style="width:100%" src="{{ video }}"></video>{% else %}<p class="small">시범 영상은 관리자에서 등록할 수 있어요.</p>{% endif %}
+    {% if video %}<video autoplay muted loop playsinline controls preload="auto" style="width:100%" src="{{ video }}"></video>{% else %}<p class="small">시범 영상은 관리자에서 등록할 수 있어요.</p>{% endif %}
   </div>
   {% if sample %}<p class="small" data-demo-note="{{ ex.id }}">도식 시연용 영상 · 실제 운동 자세 검증을 거치지 않았어요.</p>{% endif %}
 

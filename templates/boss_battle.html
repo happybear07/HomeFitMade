@@ -13,8 +13,8 @@
   <p class="raid-muted">{% if state.raid_practice %}재대결은 별도 HP이며 운동 기록과 보상에 반영되지 않아요.{% else %}저장된 HP {{ battle.saved }} · 화면의 HP는 전투 미리보기예요. 완료한 세트는 종료 시 저장돼요.{% endif %}</p>
   <div class="raid-panels">
     <section class="raid-panel"><h2 style="font-size:15px">운동 시범</h2>
-    {% if video and not sample_video %}<video src="{{ video }}" controls loop playsinline muted preload="metadata" aria-label="{{ ex.name }} 시범"></video>
-    {% else %}<div class="video-box" data-demo="{{ ex.id }}" data-label="{{ ex.name }}">{% if video %}<video src="{{ video }}" controls loop playsinline muted preload="metadata"></video>{% else %}<p class="raid-muted">동작 시연</p>{% endif %}</div>{% endif %}
+    {% if video and not sample_video %}<video src="{{ video }}" autoplay controls loop playsinline muted preload="auto" aria-label="{{ ex.name }} 시범"></video>
+    {% else %}<div class="video-box" data-demo="{{ ex.id }}" data-label="{{ ex.name }}">{% if video %}<video src="{{ video }}" autoplay controls loop playsinline muted preload="auto"></video>{% else %}<p class="raid-muted">동작 시연</p>{% endif %}</div>{% endif %}
     <p class="raid-muted">{{ ex.description }}</p>{% if ex.cautions %}<p class="raid-muted">{{ ex.cautions }}</p>{% endif %}</section>
     <section class="raid-panel"><h2 style="font-size:15px">{{ ex.name }}</h2><div id="raid-count" class="raid-count">0 / {{ item.reps }}</div><p>{{ '초 유지' if item.unit=='초' else '회 수행' }}</p><p class="raid-muted">세트 필살기 · {{ battle.technique }}</p><p class="raid-muted">이번 세트 최대 {{ battle.delta }} 피해 (콤보 및 남은 보스 HP 반영)</p></section>
   </div>
