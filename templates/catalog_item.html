@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}{{ ex.name }} · 운동 도감{% endblock %}
+{# 도감 상세: 큰 그림 + 번호·부위·난이도 배지 + 능력치 + 동작 그림/영상 + 설명 #}
+{% block body %}
+{% set fg, bg = ex.part | part_fg, ex.part | part_bg %}
+<header class="topbar">{{ back(url_for('routine.catalog', part=ex.part)) }}</header>
+<section class="dexd" style="--tone: {{ fg }}; --tone-bg: {{ bg }}">
+  <div class="dexd-art{{ ' is-seen' if times else '' }}">
+    <span class="dex-no num">No.{{ '%03d' | format(no) }}</span>
+    <img src="{{ url_for('static', filename='img/exercise/' ~ ex.id ~ '.webp') }}" alt="{{ ex.name }} 자세 그림" width="256" height="256">
+  </div>
+  <h1 class="dexd-name">{{ ex.name }}</h1>
+  <p class="dexd-en">{{ ex.name_en }}</p>
+  <div class="dexd-types">
+    <span class="dexd-type" style="background: {{ fg }}">{{ ex.part }}</span>
+    <span class="dexd-type dexd-type-sub">{{ ex.level }}</span>
+    {% if times %}<span class="dexd-type dexd-type-seen">✓ {{ times }}번 해 봤어요</span>{% else %}<span class="dexd-type dexd-type-sub">미발견</span>{% endif %}
+  </div>
+
+  <dl class="card dexd-stats">
+    {% set lv = {'초급': 1, '중급': 2, '고급': 3}[ex.level] %}
+    <div><dt>⭐ 난이도</dt><dd aria-label="{{ ex.level }}"><span class="dexd-stars">{{ '★' * lv }}<i>{{ '★' * (3 - lv) }}</i></span></dd></div>
+    <div><dt>🔥 운동 강도</dt><dd>{{ ex.met }} MET</dd></div>
+    <div><dt>🦴 관절 부담</dt><dd>{{ ex.joint_load }}</dd></div>
+    <div><dt>{{ '⏱️' if ex.unit == '초' else '🔁' }} 방식</dt><dd>{{ '시간 버티기' if ex.unit == '초' else '횟수 세기' }}</dd></div>
+  </dl>
+
+  {% set video = video_url(ex.id) %}
+  {% set sample = video and video_sample(ex.id) %}
+  <div class="card dexd-demo demo-slot"{% if not video or sample %} data-demo="{{ ex.id }}" data-label="{{ ex.name }}"{% endif %}>
+    {% if video %}<video controls preload="none" playsinline style="width:100%" src="{{ video }}"></video>{% else %}<p class="small">시범 영상은 관리자에서 등록할 수 있어요.</p>{% endif %}
+  </div>
+  {% if sample %}<p class="small" data-demo-note="{{ ex.id }}">도식 시연용 영상 · 실제 운동 자세 검증을 거치지 않았어요.</p>{% endif %}
+
+  <div class="card dexd-text">
+    <h2>📖 이렇게 해요</h2><p>{{ ex.description }}</p>
+    <h2>⚠️ 조심해요</h2><p>{{ ex.cautions }}</p>
+    {% if alt %}<h2>🔄 힘들면</h2><p><a href="{{ url_for('routine.catalog_item', exercise_id=alt.id) }}">{{ alt.name }}</a>(으)로 바꿔 해요</p>{% endif %}
+  </div>
+
+  {% if account and profile %}
+  <div class="hf-preferences dexd-pref">
+    {% for value, label in [('favorite', '★ 즐겨찾기'), ('avoid', '추천 제외'), ('clear', '설정 해제')] %}
+    <form method="post" action="{{ url_for('routine.preference') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="exercise_id" value="{{ ex.id }}">
+      <input type="hidden" name="value" value="{{ value }}"><input type="hidden" name="back" value="item">
+      <button class="hf-mini{{ ' is-on' if (value == 'favorite' and ex.id in profile.get('favorites', [])) or (value == 'avoid' and ex.id in profile.get('avoided', [])) }}" type="submit">{{ label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/demo/mount.js') }}"></script>
+{% endblock %}

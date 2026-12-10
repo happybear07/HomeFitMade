@@ -1,0 +1,106 @@
+{
+  "bird_dog": {
+    "size": 40556,
+    "sha256": "bb81287a685015a79eb84eaa0ed88f9b58615a71a407c8cb43e80d541b4c6af3"
+  },
+  "bodyweight_squat": {
+    "size": 60571,
+    "sha256": "5b9f510caa00777f146d0e1a45ac462c91dbd4355275595a82fb9a07c4872d93"
+  },
+  "bulgarian_split_squat": {
+    "size": 29918,
+    "sha256": "0c8e619003a2e48c77e1473f252640d58825446362acd252bba54bf4049d78a8"
+  },
+  "chair_dip": {
+    "size": 34274,
+    "sha256": "ea448dd11cd7d06143fde0876811dc299c181f8f0c8b502bbc2f62938b37c59e"
+  },
+  "clap_push_up": {
+    "size": 46117,
+    "sha256": "1d88ea0c9c50465511c9cbdba8015ee03dd11c95f1fb2de5a403b92fc5935a82"
+  },
+  "crunch": {
+    "size": 28635,
+    "sha256": "3845df1d5a9d621b3be155d1934238d4c7c33767c7992ca12288703a30c1d1dc"
+  },
+  "dead_bug": {
+    "size": 36960,
+    "sha256": "9295b0fbc562545098fc7684c8a8ff4c54b5e9c7a31534cea9f1226a0bc0b56d"
+  },
+  "glute_bridge": {
+    "size": 49285,
+    "sha256": "60ea9987ea15afe776f9f1cf40cac059d46ecf2a9b9665c03b62dc6032e52f64"
+  },
+  "jump_squat": {
+    "size": 35804,
+    "sha256": "71c122397c3f1117ec20ced3d63d79f03a61504e4c60d1ce42b7b6f917e6583f"
+  },
+  "knee_push_up": {
+    "size": 43088,
+    "sha256": "5d1d1a822ac1fd8f859c5aab26b5da4bf2f143b052aa6691152c355231dc2832"
+  },
+  "lying_leg_raise": {
+    "size": 27128,
+    "sha256": "a4d4919fdd63dce75190e3bd068dc549d66905ec8ee6ccafbd5a8dd80a78076e"
+  },
+  "mountain_climber": {
+    "size": 35228,
+    "sha256": "8e23890cf6b68a7c7e0780c9972b791837375173ee17b149c2e84c67cf89a7b9"
+  },
+  "pike_push_up": {
+    "size": 35062,
+    "sha256": "f76e822b71d8b8905d8c703cb03de1b41012e0fb2765c68eebcb7f726223d1e1"
+  },
+  "plank": {
+    "size": 14057,
+    "sha256": "0f67e77c9d4ca1ca74382c480180dcff3b9bcc179e2776180106b05f2617dfea"
+  },
+  "prone_arm_leg_raise": {
+    "size": 37742,
+    "sha256": "9ed4ffe528cc541a0129d8728af5b5da98627d32f9bef9782405edd938e0fafd"
+  },
+  "prone_y_t_raise": {
+    "size": 28885,
+    "sha256": "5e16c5f981898d21320cabccd6a3b7e2556844267e8a93ecbc1335474e913d85"
+  },
+  "push_up": {
+    "size": 46871,
+    "sha256": "26890dd585e440038a50a056642bb3710e14fe3ea710a4f9e1b94c8b81577d8f"
+  },
+  "reverse_lunge": {
+    "size": 30034,
+    "sha256": "77f5f529f6f6fc6d52a1ac26cc0f2d04dc7dfc39cbfd52dd3311be446244205c"
+  },
+  "side_plank": {
+    "size": 13958,
+    "sha256": "ecf785bbde6986a996575b0ad1c0fa4c5313b5c635b58c652cedbeba1774e52f"
+  },
+  "single_leg_glute_bridge": {
+    "size": 38027,
+    "sha256": "a381a90581b6b76e45ad522ecf3663db36b65f1c3b57464bb4b169af1b4481cc"
+  },
+  "single_leg_rdl": {
+    "size": 38566,
+    "sha256": "77019d9044e0f11da28431406cba5b07187b6895db4c7c5ffc385d4d7ca2e302"
+  },
+  "split_squat_jump": {
+    "size": 41860,
+    "sha256": "e02536880d2614303b322aa5ca4b709d6ff5b0120325041238e1969d93f4b23b"
+  },
+  "v_up": {
+    "size": 48446,
+    "sha256": "98b134eba4a99364148b5e1f5c51dfe77ee17b30f65a9f5be840277d51b78dc8"
+  },
+  "wall_calf_raise": {
+    "size": 21753,
+    "sha256": "996ed4713f16a85acc63d501449c406839a270c482b7bcc3715e211551a1ccf1"
+  },
+  "wall_push_up": {
+    "size": 67636,
+    "sha256": "f4c082a9945445cc99ecbf7783d52a0f2e6559ba24fc0fdc3d73a27cfe7cecf0"
+  },
+  "wall_sit": {
+    "size": 12041,
+    "sha256": "0e3596c8efb7a7a3bb875627bf091be621da98deae0d8326913bf0cc899b937d"
+  }
+}

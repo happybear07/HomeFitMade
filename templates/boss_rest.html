@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% from '_boss.html' import boss_stage %}
+{% block title %}레이드 휴식 · 홈핏 메이트{% endblock %}
+{% block app_class %}screen-dark{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/raid-live.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='css/boss.css') }}">
+<main class="raid-live"><p class="raid-pill">BATTLE REST</p><h1>다음 공격 준비</h1><p class="raid-muted">호흡을 가다듬고 충분히 휴식하세요.</p><div class="raid-hp-row"><span>{{ battle.raid.boss.name }}</span><span>{{ battle.raid.remaining }} / {{ battle.raid.boss.hp }} HP</span></div><progress max="{{ battle.raid.boss.hp }}" value="{{ battle.raid.remaining }}"></progress><div class="raid-arena">{{ boss_stage(battle.raid.boss, not battle.raid.remaining) }}</div><div class="raid-rest" id="raid-rest-timer" data-seconds="{{ rest_sec }}">{{ rest_sec }}초</div><p>다음 운동: {{ ex.name }} · {{ state.set }}/{{ item.sets }}세트</p><div class="raid-actions"><a class="cta" href="{{ url_for('workout.show') }}">다음 세트 시작</a><form method="post" action="{{ url_for('workout.stop') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="raid_step" value="{{ battle.step }}"><button class="raid-quiet" type="submit" style="width:100%">{{ "재대결 종료" if state.raid_practice else "레이드 종료 · 완료한 세트 저장" }}</button></form></div><p class="raid-muted">{{ "재대결 · 기록 및 보상 없음" if state.raid_practice else "현재 HP는 완료한 세트를 포함한 예상 값이며 종료 시 기록됩니다." }}</p></main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static',filename='js/raid/rest.mjs') }}"></script>{% endblock %}

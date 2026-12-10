@@ -1,0 +1,25 @@
+/* v1.8.0 코인 쓸 곳: 연속 기록 보호권 + 보스 전리품 */
+.sh-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 14px 16px; align-items: center; }
+.sh-ico { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: #E8EAF4; color: #4A5899; }
+.sh-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sh-txt { display: grid; gap: 4px; min-width: 0; font-size: 13px; }
+.sh-txt .chip { justify-self: start; }
+.sh-btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sh-btns .hf-mini { background: #E8EAF4; color: #343F75; }
+.sh-wait { grid-column: 1 / -1; margin: 0; padding: 9px; border-radius: 12px; background: #F4F2F0; text-align: center; }
+
+/* 홈: 끊긴 어제를 지킬지 묻는 카드 */
+.sh-offer { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; margin: 12px 20px 0; }
+.sh-offer .sh-ico { width: 44px; height: 44px; border-radius: 14px; }
+.sh-offer .sh-txt strong { font-size: 14px; }
+.sh-offer .hf-mini { width: auto; padding: 9px 14px; background: #4A5899; color: #fff; white-space: nowrap; }
+
+/* 보스 전리품 타일 */
+.lt-swatch { position: relative; overflow: hidden; }
+.lt-icon { font-size: 30px; }
+.lt-boss { position: absolute; right: 4px; bottom: 2px; width: 34px; height: 34px; }
+.lt-boss * { animation: none !important; }
+.lt-lock { position: absolute; left: 8px; top: 6px; font-size: 16px; }
+.lt-item.is-locked .lt-swatch { background: #ECE9E6 !important; }
+.lt-item.is-locked .lt-icon { display: none; }
+.lt-item.is-locked .lt-boss { width: 58px; height: 58px; right: 50%; bottom: 50%; transform: translate(50%, 50%); }

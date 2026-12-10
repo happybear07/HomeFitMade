@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.env
+
+# 실행 중에 생기는 개인 데이터
+data/user.json
+data/records.json
+data/*.broken-*
+data/*.tmp
+data/secret_key
+
+# 시범 영상(용량이 커서 각자 PC에만 둔다)
+static/videos/*.mp4
+
+# 계정·암호화 키 및 실행 데이터 (공유 금지)
+data/accounts.sqlite3*
+data/account_data.key
+data/*-backup/
+*.sqlite3
+*.sqlite3-*

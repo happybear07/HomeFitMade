@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back %}
+{% block title %}카메라 측정 결과 · 홈핏 메이트{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
+<header class="topbar">{{ back(url_for('camera_coach.index')) }}</header>
+<section class="page-title"><h1>{{ label }} 측정 완료</h1><p>30초 동안 관찰한 결과를 내 계정에 저장했어요</p></section>
+
+<section class="card cx-card">
+  <div class="cx-big"><b class="num">{{ row.good_reps }}</b><span>정자세 {{ row.good_reps }}회</span></div>
+  <div class="cx-stats">
+    <div class="cx-stat"><b class="num">{{ row.reps }}</b><span>전체 횟수</span></div>
+    <div class="cx-stat"><b class="num">{{ row.form_score }}%</b><span>정자세 판정</span></div>
+    {% if row.avg_gap is not none %}<div class="cx-stat"><b class="num">{{ row.avg_gap }}초</b><span>평균 간격</span></div>{% endif %}
+  </div>
+  {% if row.sd_gap is not none %}<p class="small">간격 표준편차 {{ row.sd_gap }}초 · 작을수록 일정한 속도예요.</p>{% endif %}
+</section>
+
+{% if ghost %}
+{% set delta = row.good_reps - ghost.good_reps %}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico" style="background: #E8EAF4; color: #4A5899"><svg viewBox="0 0 24 24"><path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="11" r="1" fill="currentColor"/></svg></span>
+    <div><h2>과거의 나와 대결</h2><span>이전 측정 {{ ghost.date[5:] | replace('-', '.') }}</span></div></div>
+  <div class="cx-vs">
+    <div class="is-me"><b class="num">{{ row.good_reps }}</b><span>오늘의 나</span></div><em>VS</em>
+    <div><b class="num">{{ ghost.good_reps }}</b><span>과거의 나</span></div>
+  </div>
+  <span class="cx-delta{{ ' is-up' if delta > 0 }}">{% if delta > 0 %}🎉 {{ '%+d' | format(delta) }}회 늘었어요{% elif delta == 0 %}🤝 동점이에요{% else %}{{ '%+d' | format(delta) }}회 · 컨디션 따라 달라요{% endif %}</span>
+  <p class="small">차이는 측정 조건이나 컨디션에 따라 달라질 수 있어요. 기록을 이기려고 무리하지 마세요.</p>
+</section>
+{% endif %}
+
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+    <div><h2>시간대별 누적 정자세</h2><span>5초마다 기록한 누적 성공 횟수</span></div></div>
+  {% set max_count = [row.good_reps, ghost.good_reps if ghost else 0, 1] | max %}
+  <svg viewBox="0 0 320 170" style="width: 100%; height: auto" role="img" aria-label="현재 측정{{ '과 이전 측정' if ghost }}의 누적 정자세 횟수">
+    {% for g in range(4) %}<path d="M30 {{ 20 + g * 40 }} H305" stroke="#ECE7E6" stroke-width="1"/>{% endfor %}
+    {% for r in comparison %}<text x="{{ 30 + r.seconds * 9 }}" y="162" font-size="10" text-anchor="middle" fill="#8A8381">{{ r.seconds }}초</text>{% endfor %}
+    {% if ghost %}<polyline points="{% for r in comparison %}{{ 30 + r.seconds * 9 }},{{ 140 - 120 * r.past / max_count }} {% endfor %}" fill="none" stroke="#9AA3D6" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>{% endif %}
+    <polyline points="{% for r in comparison %}{{ 30 + r.seconds * 9 }},{{ 140 - 120 * r.current / max_count }} {% endfor %}" fill="none" stroke="#1C7460" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    {% for r in comparison %}<circle cx="{{ 30 + r.seconds * 9 }}" cy="{{ 140 - 120 * r.current / max_count }}" r="3" fill="#1C7460"/>{% endfor %}
+  </svg>
+  <div class="cx-legend"><span style="color: #1C7460; font-weight: 700">━ 오늘</span>{% if ghost %}<span style="color: #4A5899; font-weight: 700">┅ 과거의 나</span>{% endif %}</div>
+</section>
+
+<section class="cx-card" style="padding-top: 4px">
+  <p class="small">리그 XP와 대결 코인에는 반영하지 않아요.</p>
+  <a class="cta" href="{{ url_for('camera_coach.index') }}">내 성장 기록 보기</a>
+  <a class="cx-btn" href="{{ url_for('routine.show') }}">오늘의 추천 루틴</a>
+</section>
+<div style="height: 24px"></div>
+{% endblock %}

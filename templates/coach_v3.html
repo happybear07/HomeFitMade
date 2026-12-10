@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back, bar %}
+{% block title %}맞춤 코치 · 홈핏 메이트{% endblock %}
+{% block body %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('records.show') }}">운동 기록</a></header>
+<section class="page-title"><h1>맞춤 코치</h1><p>목표와 실제 운동 기록을 함께 보고 다음 운동을 추천해요</p></section>
+
+{# 목표 · 체성분 설정 (한 폼, 카드 두 장) #}
+<form method="post">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <section class="card cx-card">
+    <div class="cx-head"><span class="cx-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-7M16 5h3v3"/></svg></span>
+      <div><h2>나의 목표</h2><span>{% if profile.enabled %}{{ focus }}{% else %}켜기 전까지는 기존 추천 방식을 그대로 써요{% endif %}</span></div></div>
+    <label class="cx-switch"><span>맞춤 추천 사용하기<small>선택 기능이에요. 기록이 쌓일수록 정확해져요.</small></span>
+      <input type="checkbox" name="enabled" value="yes" {{ 'checked' if profile.enabled }}><i aria-hidden="true"></i></label>
+    <fieldset><legend>운동 목표</legend>
+      <div class="pills">{% for goal, ico in [('건강 유지','🌿'),('근력 향상','💪'),('체지방 관리','🔥')] if goal in goals %}<label><input type="radio" name="goal" value="{{ goal }}" {{ 'checked' if goal == profile.get('goal', goals[0]) }}><span aria-hidden="true">{{ ico }}</span>&nbsp;{{ goal }}</label>{% endfor %}</div>
+    </fieldset>
+    <fieldset><legend>하루 운동 가능 시간</legend>
+      <div class="pills">{% for n in (5,10,15,20,30) %}<label><input type="radio" name="minutes" value="{{ n }}" {{ 'checked' if n == profile.get('minutes', 15) }}>{{ n }}분</label>{% endfor %}</div>
+    </fieldset>
+  </section>
+
+  <section class="card cx-card">
+    <div class="cx-head"><span class="cx-ico" style="background: #E8EAF4; color: #4A5899"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 10a4.5 4.5 0 0 1 7 0M12 10.5l1.5-2"/></svg></span>
+      <div><h2>오늘 체성분 기록</h2><span>선택 입력 · 비워 두면 기존 기록을 유지해요</span></div></div>
+    <div class="cx-fields">
+      {% for key, label, unit, lo, hi in [('weight','체중','kg',20,350),('muscle','골격근량','kg',1,150),('fat','체지방률','%',1,75)] %}
+      <label class="field"><span class="field-label">{{ label }}</span>
+        <span class="field-row"><input name="{{ key }}" type="number" min="{{ lo }}" max="{{ hi }}" step="0.1" inputmode="decimal" placeholder="–"><span class="field-unit">{{ unit }}</span></span></label>
+      {% endfor %}
+    </div>
+    <label class="cx-check"><input type="checkbox" name="clear_measurements" value="yes">저장된 체성분 기록 모두 지우기</label>
+    <p class="small">측정값은 목표 참고용이며 건강을 진단하지 않아요.</p>
+  </section>
+  <div style="margin: 12px 20px 0"><button class="cta" type="submit">저장하기</button></div>
+</form>
+
+{# 이번 주 추천 일정: 요일 7칸 #}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico" style="background: #FCEBDD; color: #C2612B"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
+    <div><h2>이번 주 추천 일정</h2><span>최근 14일 부위별 세트와 휴식 간격으로 매일 다시 계산해요</span></div></div>
+  <div class="cx-week">
+    {% set todays = namespace(row=none) %}
+    {% for row in plan %}
+    {% set is_today = row.date == today %}{% if is_today %}{% set todays.row = row %}{% endif %}
+    {% set done = row.status in ('완료', '수행 기록') %}
+    <div class="cx-day{{ ' is-today' if is_today }}{{ ' is-past' if row.status == '지난 날' }}" title="{{ row.date.strftime('%m/%d') }} · {{ row.status }}{{ ' · ' ~ row.part if row.part != '—' }}">
+      <b>{{ '월화수목금토일'[row.date.weekday()] }}</b>
+      {% if done %}<span class="cx-dot" style="background: #1C7460; color: #fff">✓</span><small>{{ row.part.split(' · ')[0] }}</small>
+      {% elif row.status == '추천' %}<span class="cx-dot" style="background: {{ row.part | part_bg }}; color: {{ row.part | part_fg }}">{{ row.part[0] }}</span><small>{{ row.minutes }}분</small>
+      {% elif row.status == '휴식' %}<span class="cx-dot">🌙</span><small>휴식</small>
+      {% else %}<span class="cx-dot">·</span><small>&nbsp;</small>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="cx-legend"><span>✓ 운동함</span><span>상·하·코 추천 부위</span><span>🌙 쉬는 날</span></div>
+  {% if todays.row and todays.row.status == '추천' %}
+  <a class="cta" href="{{ url_for('routine.show', part=todays.row.part, minutes=todays.row.minutes) }}">오늘 추천 · {{ todays.row.part }} {{ todays.row.minutes }}분 시작</a>
+  {% endif %}
+  <p class="small">쉬어야 하거나 남은 날이 부족하면 목표 횟수를 억지로 채우지 않아요.</p>
+</section>
+
+{# 운동별 수행 분석 #}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span>
+    <div><h2>운동별 수행 분석</h2><span>최근 28일 · 앱의 수행 지표예요(체력 검사가 아니에요)</span></div></div>
+  <div class="cx-list">
+    {% for skill in skills %}
+    <div class="cx-row">
+      <div class="cx-row-top"><strong>{{ skill.name }}</strong><span><b class="num">{{ skill.score }}</b>점 · {{ skill.count }}일</span></div>
+      {{ bar(skill.score, 100, skill.name ~ ' 수행 점수') }}
+      <p class="small">{{ skill.reason }}</p>
+    </div>
+    {% else %}
+    <p class="note note-plain">운동을 기록하면 종목별 분석이 시작돼요.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{# 최근 6주 운동 시간 + 부위별 세트 #}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico" style="background: #D8F7EE; color: #1C7460"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 3h4"/></svg></span>
+    <div><h2>최근 6주 운동 시간</h2><span>기록한 세트와 휴식으로 추정한 시간이에요</span></div></div>
+  {% set maximum = [1, data.weeks | map(attribute='minutes') | max] | max %}
+  <div class="cx-bars" style="--n: {{ data.weeks | length }}" role="img" aria-label="최근 6주 운동 시간">
+    {% for w in data.weeks %}
+    <div class="cx-bar{{ ' is-now' if loop.last }}" title="{{ w.start.strftime('%m/%d') }} 주 · {{ w.minutes }}분 · {{ w.sets }}세트">
+      <b class="num">{{ (w.minutes | round(0) | int) if w.minutes else '' }}</b>
+      <span class="cx-col"><i style="height: {{ (100 * w.minutes / maximum) | round(1) }}%"></i></span>
+      <span>{{ '이번 주' if loop.last else w.start.strftime('%m/%d') }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% set total = data.parts.values() | sum %}
+  <div class="cx-list">
+    {% for part, n in data.parts.items() %}
+    <div class="cx-row">
+      <div class="cx-row-top"><strong>{{ part }}</strong><span>{{ n }}세트</span></div>
+      <div class="cx-part-bar" role="progressbar" aria-label="{{ part }} 세트 비율" aria-valuenow="{{ n }}" aria-valuemax="{{ total or 1 }}"><i style="width: {{ (100 * n / (total or 1)) | round(1) }}%; background: {{ part | part_fg }}"></i></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# 체성분 변화 #}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico" style="background: #F6E9E3; color: #A8735C"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+    <div><h2>내 체성분 변화</h2><span>직접 입력한 값만 보여요 · 수분 상태로 조금씩 달라져요</span></div></div>
+  {% for key, label, unit in [('weight','체중','kg'),('muscle','골격근량','kg'),('fat','체지방률','%')] %}
+  {% set rows = data.series[key] %}
+  <div class="cx-spark">
+    {% if rows %}
+    {% set low = rows | map(attribute='value') | min %}{% set high = rows | map(attribute='value') | max %}{% set span = [high - low, 1] | max %}
+    {% set step = 116 / ([rows | length - 1, 1] | max) %}
+    <div><strong>{{ label }}</strong>
+      {% if rows | length > 1 %}<svg viewBox="0 0 120 44" role="img" aria-label="{{ label }} 변화 그래프">
+        <polyline fill="none" stroke="#1C7460" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="{% for r in rows %}{{ 2 + loop.index0 * step }},{{ 38 - (r.value - low) / span * 32 }} {% endfor %}"/>
+        {% set last = rows[-1] %}<circle cx="{{ 2 + (rows | length - 1) * step }}" cy="{{ 38 - (last.value - low) / span * 32 }}" r="3.5" fill="#1C7460"/>
+      </svg>{% else %}<p class="small" style="margin: 6px 0 0">두 번 이상 기록하면 그래프가 보여요</p>{% endif %}</div>
+    <div><b class="num">{{ rows[-1].value }}<em>{{ unit }}</em></b><em>{{ rows[-1].date[5:] | replace('-', '.') }}</em></div>
+    {% else %}
+    <div><strong>{{ label }}</strong><p class="small" style="margin: 4px 0 0">아직 입력한 값이 없어요</p></div><div></div>
+    {% endif %}
+  </div>
+  {% if rows %}<details class="cx-more"><summary>{{ label }} 기록 {{ rows | length }}개 보기</summary>
+    {% for r in rows | reverse %}<div><span>{{ r.date }}</span><strong>{{ r.value }}{{ unit }}</strong></div>{% endfor %}</details>{% endif %}
+  {% endfor %}
+</section>
+<p class="disclaimer" style="margin: 12px 20px 24px">{{ DISCLAIMER }}</p>
+{% endblock %}

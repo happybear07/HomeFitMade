@@ -1,0 +1,14 @@
+{# 보스 공통 표정: 맞았을 때(>.<)와 쓰러졌을 때(X_X). x,y=눈 사이 가운데, d=눈 간격의 반, m=입까지 거리 #}
+{% macro faces(x, y, d, m) %}
+<g class="f-hurt" fill="none" stroke="#2B2233" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M{{ x-d-8 }} {{ y-8 }} l13 8 l-13 8"/>
+  <path d="M{{ x+d+8 }} {{ y-8 }} l-13 8 l13 8"/>
+  <path d="M{{ x-12 }} {{ y+m }} q6 -8 12 0 q6 8 12 0"/>
+  <path d="M{{ x+d+26 }} {{ y-18 }} q-6 10 0 14 q6 -4 0 -14z" fill="#9BE3FF" stroke-width="3"/>
+</g>
+<g class="f-ko" fill="none" stroke="#2B2233" stroke-width="5" stroke-linecap="round">
+  <path d="M{{ x-d-7 }} {{ y-7 }} l14 14 m0 -14 l-14 14"/>
+  <path d="M{{ x+d-7 }} {{ y-7 }} l14 14 m0 -14 l-14 14"/>
+  <path d="M{{ x-14 }} {{ y+m }} q7 -5 14 0 t14 0"/>
+</g>
+{% endmacro %}

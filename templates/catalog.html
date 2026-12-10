@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}운동 도감 · 홈핏 메이트{% endblock %}
+{# 운동 도감: 정사각형 칸 격자. 해 본 운동은 부위 색으로 채워지고, 아직 안 해 본 운동은 실루엣으로 보인다. #}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}</header>
+<section class="page-title dex-title">
+  <h1>운동 도감</h1>
+  {% set found = seen | length %}
+  <div class="dex-progress" aria-label="발견한 운동 {{ found }} / {{ total }}개">
+    <span class="dex-count"><b class="num">{{ found }}</b> / {{ total }} 발견</span>
+    <span class="dex-bar"><i style="width: {{ (found / total * 100) | round(1) }}%"></i></span>
+  </div>
+</section>
+
+<form method="get" class="dex-filter" role="search">
+  <nav class="dex-parts" aria-label="부위">
+    {% for p in parts %}
+    <a href="{{ url_for('routine.catalog', part=p, q=q or None) }}" class="dex-part{{ ' is-on' if p == part }}"
+       {% if p == part %}aria-current="page"{% endif %}
+       style="{% if p != '전신' %}--tone: {{ p | part_fg }}; --tone-bg: {{ p | part_bg }}{% endif %}">{{ p }}</a>
+    {% endfor %}
+  </nav>
+  <input type="hidden" name="part" value="{{ part }}">
+  <label class="dex-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <input name="q" value="{{ q }}" placeholder="운동 이름 검색" maxlength="80" aria-label="운동 검색 (이름 또는 영어 이름)">
+  </label>
+</form>
+
+<section class="dex-grid" aria-label="운동 {{ items | length }}개">
+  {% for no, ex in items %}
+  {% set times = seen.get(ex.id, 0) %}
+  <a class="dex-cell{{ ' is-seen' if times else '' }}" href="{{ url_for('routine.catalog_item', exercise_id=ex.id) }}"
+     style="--tone: {{ ex.part | part_fg }}; --tone-bg: {{ ex.part | part_bg }}"
+     aria-label="{{ ex.name }}, {{ ex.part }}, {{ ex.level }}{{ ', ' ~ times ~ '번 해 봤어요' if times else ', 아직 안 해 봤어요' }}">
+    <span class="dex-no num">{{ '%03d' | format(no) }}</span>
+    {% if ex.id in profile.get('favorites', []) %}<span class="dex-fav" aria-hidden="true">★</span>{% endif %}
+    <img src="{{ url_for('static', filename='img/exercise/' ~ ex.id ~ '.webp') }}" alt="" loading="lazy" width="256" height="256">
+    <span class="dex-name">{{ ex.name }}</span>
+  </a>
+  {% else %}
+  <p class="dex-empty">조건에 맞는 운동이 없어요.</p>
+  {% endfor %}
+</section>
+<p class="small dex-hint">운동을 한 번 하면 도감에 색이 채워져요. 칸을 누르면 자세한 설명과 동작 그림을 볼 수 있어요.</p>
+{% endblock %}

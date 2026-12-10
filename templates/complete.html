@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}운동 완료 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="done-head">
+  <div class="done-bear">
+    <img src="{{ url_for('static', filename=mascot_img('cheer')) }}" alt="주먹을 들어 응원하는 {{ mascot_name }}">
+  </div>
+</header>
+
+<section class="card summary">
+  <span class="chip chip-neon" style="align-self: flex-start">{% if streak >= 2 %}{{ streak }}일 연속 달성{% else %}오늘 운동 완료{% endif %}</span>
+  <h1>
+    <span><span class="accent">{{ record.minutes | minutes }}</span> 운동으로</span>
+    <span><span class="accent">{{ record.calories }}kcal</span> 태웠어요</span>
+  </h1>
+  <p class="small">칼로리는 운동 강도(MET)와 몸무게로 계산한 추정치예요.</p>
+</section>
+
+<section class="card" style="margin:12px 20px;padding:16px;display:grid;gap:8px">
+  <strong>핏이 성장 · Lv. {{ coach.level }} · {{ coach.xp }} XP</strong>
+  <p>이번 주 목표 {{ coach.weekly }} / {{ coach.goal }}일</p>
+  {% from "macros.html" import bar %}{{ bar(coach.percent, 100, '주간 목표 달성률') }}
+  <p class="small">완료 날짜당 50 XP · 같은 날 여러 번 운동해도 중복 지급하지 않아요.</p>
+</section>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
+{% if game %}<a class="card cx-entry" href="{{ url_for('game.shop') }}"><span class="cx-ico" style="background: #E8EAF4; color: #4A5899"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></span>
+  <div><strong>보유 코인 {{ game.coins }} C</strong><span class="small">오늘의 퀘스트 {{ game.daily|selectattr('done')|list|length }} / {{ game.daily|length }}개 · 핏이 꾸미러 가기</span></div>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>{% endif %}
+<section class="card parts-card">
+  <span style="font-size: 14px; font-weight: 700">운동 {{ count }}개</span>
+  <div class="chips">
+    {% for part, n in parts.items() %}
+    <span class="chip chip-sm" style="background: {{ part | part_bg }}; color: {{ '#7A4A35' if part == '상체' else part | part_fg }}">{{ part }} {{ n }}</span>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card feel">
+  <h2>오늘 운동은 어땠나요?</h2>
+  <p class="small" style="margin-top: 4px">다음 루틴의 횟수를 맞추는 데 써요</p>
+  <form method="post" action="{{ url_for('workout.feedback') }}" class="feel-grid" role="group" aria-label="운동 강도 느낌">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% for f in feedback %}
+    {% set on = record.feedback == f %}
+    <button type="submit" name="feedback" value="{{ f }}" aria-pressed="{{ 'true' if on else 'false' }}">
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="26" fill="{{ '#4DFFCF' if on else '#E3DDDB' }}"></circle>
+        {% set c = '#111111' if on else '#857E7C' %}
+        {% if f == '쉬웠어요' %}
+          <path d="M17 24 Q20.5 20.5 24 24 M32 24 Q35.5 20.5 39 24" fill="none" stroke="{{ c }}" stroke-width="2.6" stroke-linecap="round"></path>
+          <path d="M17 32 Q28 45 39 32" fill="none" stroke="{{ c }}" stroke-width="2.6" stroke-linecap="round"></path>
+        {% elif f == '적당해요' %}
+          <circle cx="20.5" cy="25" r="2.8" fill="{{ c }}"></circle><circle cx="35.5" cy="25" r="2.8" fill="{{ c }}"></circle>
+          <path d="M20 34 Q28 41 36 34" fill="none" stroke="{{ c }}" stroke-width="2.6" stroke-linecap="round"></path>
+        {% else %}
+          <path d="M17 21 L23 24.5 L17 28 M39 21 L33 24.5 L39 28" fill="none" stroke="{{ c }}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M19 37 Q23.5 33 28 37 T37 37" fill="none" stroke="{{ c }}" stroke-width="2.6" stroke-linecap="round"></path>
+          <path d="M44 10 Q48 16 44 19 Q40 16 44 10 Z" fill="#9CC7EA"></path>
+        {% endif %}
+      </svg>
+      {{ f }}
+    </button>
+    {% endfor %}
+  </form>
+</section>
+
+<a class="card cx-entry" href="{{ url_for('boss.page') }}"><span class="cx-ico" style="background: #FCEBDD; color: #C2612B"><svg viewBox="0 0 24 24"><path d="M14.5 3.5H20v5.5L9.5 19.5l-5-5z"/><path d="m7 12 5 5M4 20l2.5-2.5"/></svg></span><div><strong>주간 보스 레이드</strong><span class="small">오늘 운동으로 보스에게 준 피해 보기</span></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+{% include "coach_effort.html" %}
+<div style="height: 16px"></div>
+<div class="bottom-sheet">
+  <a class="cta" href="{{ url_for('home.index') }}">홈으로</a>
+  <p class="disclaimer">{{ DISCLAIMER }}</p>
+</div>
+{% endblock %}

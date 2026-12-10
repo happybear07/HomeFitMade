@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import back %}
+{% block title %}핏이 상점 · 홈핏 메이트{% endblock %}
+{# 아이템 칸 아래 버튼: 가진 아이템은 착용/해제, 아니면 구매(살 수 없으면 이유를 버튼에) #}
+{% macro item_button(sku, item, locked=false) -%}
+  {% if sku in game.owned %}
+  <form method="post" action="{{ url_for('game.equip') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit">{{ '착용 해제' if game.equipped.get(item.slot) == sku else '착용하기' }}</button></form>
+  {% elif locked %}
+  <button class="hf-mini" type="button" disabled>🔒 잠김</button>
+  {% else %}
+  {% set reason = '레벨 부족' if game.growth.level < item.level else '코인 부족' if game.coins < item.price else '' %}
+  <form method="post" action="{{ url_for('game.buy') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="sku" value="{{ sku }}"><button class="hf-mini" type="submit" {{ 'disabled' if reason }}>{{ reason or '구매하기' }}</button></form>
+  {% endif %}
+{%- endmacro %}
+{% block body %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/boss.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+<header class="topbar">{{ back(url_for('home.index')) }}<strong>{{ game.coins }} C</strong></header>
+<section class="page-title"><h1>핏이 꾸미기</h1><p>운동으로 얻은 코인만 사용해요 · 현금 결제 없음</p></section>
+<section class="hf-panel card hf-fit-panel">
+  {% with grow=game.growth, colors=equipped_colors %}{% include 'fit_growth.html' %}{% endwith %}
+  <div><h2>Lv. {{ game.growth.level }} {{ game.growth.title }}</h2><p class="small">Lv.6에 몸이 탄탄해지고 Lv.10부터 근육이 붙어요. 핏이 동물은 내 정보에서 바꿀 수 있어요.</p><span class="chip chip-mint">보유 {{ game.coins }} C</span></div>
+</section>
+
+{# 연속 기록 보호권: 코인으로 쉬는 날 하루를 지킨다(한 주 한 번) #}
+<section class="section" id="shield">
+  <div class="section-head"><h2>연속 기록 보호권</h2><span class="small">{{ shield_price }} C · 한 주 1번</span></div>
+  <div class="card sh-card">
+    <span class="sh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
+    <div class="sh-txt">
+      <strong>쉬는 날 하루를 지켜요</strong>
+      <span class="small">연속 일수는 늘지 않지만 끊기지도 않아요 · 핏이 표정도 그대로예요</span>
+      {% if shield_used %}<span class="chip chip-white">🛡 이번 주 {{ shield_used[0].month }}/{{ shield_used[0].day }} 사용</span>{% endif %}
+    </div>
+    {% if shield_used %}
+    <p class="small sh-wait">다음 주 월요일에 다시 쓸 수 있어요</p>
+    {% else %}
+    <div class="sh-btns">
+      {% for o in shield_options %}
+      <form method="post" action="{{ url_for('game.use_shield') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="day" value="{{ o.day.isoformat() }}"><input type="hidden" name="next" value="shop">
+        <button class="hf-mini" type="submit" {{ 'disabled' if o.error or game.coins < shield_price }} title="{{ o.error or '' }}">🛡 {{ o.label }} 지키기</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section"><div class="section-head"><h2>꾸미기 아이템</h2><span class="small">{{ game.owned|length }} / {{ item_catalog|length }} 소유</span></div>
+<div class="hf-shop-grid">
+  {% for sku,item in item_catalog.items() if not item.boss %}
+  <article class="card hf-shop-item">
+    <div class="hf-swatch" style="background:{{ item.color }}">{{ item.icon }}</div><strong>{{ item.name }}</strong>
+    <span class="small">{{ item.price }} C · Lv. {{ item.level }}</span>
+    {{ item_button(sku, item) }}
+  </article>
+  {% endfor %}
+</div></section>
+
+{# 보스 전리품: 그 보스를 한 번이라도 쓰러뜨리면 열린다 #}
+<section class="section" id="loot"><div class="section-head"><h2>보스 전리품</h2><a class="more" href="{{ url_for('boss.page') }}">보스 레이드</a></div>
+<div class="hf-shop-grid">
+  {% for sku,item in item_catalog.items() if item.boss %}
+  {% set open = item.boss in game.bosses %}
+  <article class="card hf-shop-item lt-item{{ '' if open else ' is-locked' }}">
+    <div class="hf-swatch lt-swatch" style="background:{{ item.color }}">
+      <span class="lt-icon">{{ item.icon }}</span>
+      <svg class="boss-art lt-boss{{ ' is-ko' if open }}" viewBox="0 0 200 200" aria-hidden="true">{% include 'boss_art/' ~ item.boss ~ '.html' %}</svg>
+      {% if not open %}<span class="lt-lock" aria-hidden="true">🔒</span>{% endif %}
+    </div>
+    <strong>{{ item.name }}</strong>
+    <span class="small">{% if open %}{{ item.price }} C · ⚔️ {{ item.boss_name }} 처치{% else %}⚔️ {{ item.boss_name }} 처치하면 열려요{% endif %}</span>
+    {{ item_button(sku, item, locked=not open) }}
+  </article>
+  {% endfor %}
+</div></section>
+
+<section class="section"><div class="section-head"><h2>성장 미리보기</h2></div><p class="small">미리보기는 실제 레벨이나 기록을 변경하지 않아요.</p>
+<div class="hf-shop-grid">{% for gr in preview_levels %}<article class="card hf-shop-item">{% with grow=gr, colors={} %}{% include 'fit_growth.html' %}{% endwith %}<strong>Lv. {{ gr.level }}</strong><span class="small">{{ gr.title }}</span></article>{% endfor %}</div></section>
+{% endblock %}

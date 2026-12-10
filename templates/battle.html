@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}{{ label }} 대결 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('battle.lobby')) }}<a class="top-link" href="{{ url_for('battle.ranking') }}">랭킹</a></header>
+<section class="page-title">
+  <h1>{{ label }} {{ m.time_limit }}초 대결</h1>
+  <p>[카메라로 시작]을 누르고 위치를 맞추면 준비 완료예요. 둘 다 준비되면 <b>동시에</b> 카운트다운이 시작돼요.</p>
+</section>
+
+<main id="pose-root" class="pose"
+      data-exercise="{{ exercise }}" data-time-limit="{{ m.time_limit }}" data-battle="1"
+      data-wasm-base="" data-model-url="" data-lock-exercise="1"
+      data-sync-url="{{ url_for('battle.sync', bid=m.id) }}" data-csrf="{{ csrf_token() }}">
+
+  <div class="card battle-board" aria-live="polite">
+    <div class="battle-side" id="battle-me">
+      <span class="small">나 · {{ label }} {{ my_rating }}점</span>
+      <span class="num battle-num" id="battle-me-count">0</span>
+      <span class="small" id="battle-me-sub">준비 전</span>
+    </div>
+    <span class="battle-vs">VS</span>
+    <div class="battle-side" id="battle-other">
+      <span class="small">{{ other_name }} · {{ label }} {{ other_rating }}점</span>
+      <span class="num battle-num" id="battle-other-count">0</span>
+      <span class="small" id="battle-other-sub">준비 전</span>
+    </div>
+    <div class="battle-bar" aria-hidden="true"><span id="battle-bar-me"></span><span id="battle-bar-other"></span></div>
+  </div>
+  <p class="pose-verdict" id="battle-status" role="status">연결하는 중…</p>
+
+  <div class="pose-controls card" id="battle-controls">
+    <select id="pose-exercise" hidden disabled><option value="{{ exercise }}" selected>{{ label }}</option></select>
+    <div class="pose-buttons">
+      <button class="cta" type="button" id="pose-camera">카메라로 시작</button>
+      <button class="cta cta-ghost" type="button" id="pose-stop">그만하기</button>
+      <input type="file" id="pose-file" hidden disabled>
+    </div>
+    {% set placement = {
+      'pushup': '휴대폰을 가로로 바닥에 세우고 몸 옆쪽 2m에서 엎드려요.',
+      'knee_pushup': '휴대폰을 가로로 바닥에 세우고 몸 옆쪽 2m에서 무릎을 대고 엎드려요.',
+      'squat': '휴대폰을 허리 높이에 세로로 두고 2~3m 떨어져 옆모습으로 서요.',
+      'bridge': '휴대폰을 가로로 바닥에 세우고 몸 옆쪽 2m에서 무릎을 세우고 누워요.',
+      'leg_raise': '휴대폰을 가로로 바닥에 세우고 몸 옆쪽 2m에서 다리를 펴고 누워요.'} %}
+    <p class="small">{{ placement[exercise] }}
+      영상은 이 기기 안에서만 분석되고, 서버에는 개수(숫자)만 보내요.</p>
+  </div>
+
+  <div class="pose-stage">
+    <video id="pose-video" playsinline muted></video>
+    <canvas id="pose-canvas" aria-hidden="true"></canvas>
+    <div class="pose-hud">
+      <span class="pose-count num" id="pose-count" aria-live="polite">0</span>
+      <span class="pose-timer num" id="pose-timer">0:00</span>
+    </div>
+  </div>
+  <p class="pose-feedback" id="pose-feedback" aria-live="polite"></p>
+  <p class="small pose-status" id="pose-status"></p>
+
+  <section class="card battle-result" id="battle-result" hidden>
+    <h2 id="battle-verdict"></h2>
+    <p class="small" id="battle-change"></p>
+    <table class="battle-table">
+      <thead><tr><th></th><th>나</th><th>{{ other_name }}</th></tr></thead>
+      <tbody>
+        <tr><th>정자세</th><td data-k="me.good_reps"></td><td data-k="other.good_reps"></td></tr>
+        <tr><th>전체 개수</th><td data-k="me.reps"></td><td data-k="other.reps"></td></tr>
+        <tr><th>평균 템포</th><td data-k="me.avg_rep_sec"></td><td data-k="other.avg_rep_sec"></td></tr>
+        <tr><th>리듬 흔들림</th><td data-k="me.tempo_sd"></td><td data-k="other.tempo_sd"></td></tr>
+      </tbody>
+    </table>
+    <p class="small">평균 템포는 한 번 하는 데 걸린 시간(초)이고, 리듬 흔들림은 그 시간이 얼마나 들쭉날쭉했는지예요(작을수록 일정).</p>
+    <div class="pose-buttons">
+      <a class="cta" href="{{ url_for('battle.lobby') }}">다시 대결하기</a>
+      <a class="cta cta-ghost" href="{{ url_for('battle.ranking') }}">랭킹 보기</a>
+    </div>
+  </section>
+
+  <form id="pose-result" hidden><button type="button" id="pose-save" disabled hidden></button></form>
+  <p class="disclaimer">개수와 자세 판정은 카메라 각도·조명에 따라 틀릴 수 있어요. 통증이 있으면 바로 멈추세요.</p>
+</main>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/battle/match.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/pose/app.js') }}"></script>
+{% endblock %}

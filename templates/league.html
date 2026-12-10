@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% from "_tier_badge.html" import badge %}
+{% block title %}주간 리그 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('battle.ranking') }}">대결 랭킹</a></header>
+<section class="page-title">
+  <h1>주간 리그</h1>
+  <p>이번 주 운동으로 모은 XP로 같은 티어 사람들과 겨뤄요. 월요일 0시에 순위대로 승급·강등돼요. <b>{{ left }}</b> 남았어요.</p>
+</section>
+<main class="pose">
+  <div class="card league-hero" style="--tier: {{ tier.color }}">
+    {{ badge(tier, 72) }}
+    <div>
+      <strong class="league-name">{{ tier.name }} 리그</strong>
+      <span class="small">{% if joined %}이번 주 {{ my_rank }}위 / {{ rows | length }}명{% else %}이번 주 아직 참가 전{% endif %}</span>
+    </div>
+    <div class="league-xp"><span class="num big">{{ xp }}</span><span class="small">이번 주 XP</span></div>
+  </div>
+
+  {% if last %}
+  <p class="card league-last {{ 'is-up' if last.move > 0 else 'is-down' if last.move < 0 else '' }}">
+    {% if last.rank %}지난 리그({{ last.week }} 주) {{ last.rank }}위 / {{ last.n }}명 → {% endif %}
+    {% if last.move > 0 %}<b>{{ last.new.name }}</b>(으)로 승급했어요!{% elif last.move < 0 %}<b>{{ last.new.name }}</b>(으)로 내려왔어요. 이번 주에 다시 올라가요.{% else %}<b>{{ last.new.name }}</b> 유지{% endif %}
+  </p>
+  {% endif %}
+
+  <ol class="league-ladder" aria-label="티어 단계">
+    {% for t in tiers %}
+    <li class="{{ 'is-on' if t.index == tier.index }}"{% if t.index == tier.index %} aria-current="step"{% endif %}>{{ badge(t, 32, t.index > tier.index) }}<span>{{ t.name }}</span></li>
+    {% endfor %}
+  </ol>
+
+  {% if not joined %}
+  <div class="card league-empty">
+    <strong>이번 주 첫 운동을 하면 {{ tier.name }} 리그 방에 들어가요</strong>
+    <p class="small">한 방에 최대 {{ group_size }}명. 운동을 안 한 주는 티어가 그대로예요.</p>
+    <div class="league-go">
+      <a class="cta" href="{{ url_for('home.index') }}">오늘 루틴 하기</a>
+      <a class="cta ghost" href="{{ url_for('battle.lobby') }}">랜덤 대결</a>
+      <a class="cta ghost" href="{{ url_for('pose.page') }}">개수 세기</a>
+    </div>
+  </div>
+  {% else %}
+  <ol class="card league-board" aria-label="{{ tier.name }} 리그 순위">
+    {% for r in rows %}
+    {% if r.zone == 'down' and (loop.first or loop.previtem.zone != 'down') %}<li class="league-line is-down" aria-hidden="true">강등권</li>{% endif %}
+    <li class="league-row{{ ' is-me' if r.me }}{{ ' zone-' ~ r.zone if r.zone }}">
+      <span class="league-rank">{{ r.rank }}</span>
+      <span class="league-who">{{ '나' if r.me else r.name }}</span>
+      <span class="league-pts">{{ r.xp }} XP</span>
+    </li>
+    {% if r.zone == 'up' and (loop.last or loop.nextitem.zone != 'up') %}<li class="league-line is-up" aria-hidden="true">여기까지 승급</li>{% endif %}
+    {% endfor %}
+  </ol>
+  <p class="small battle-record">{% if up %}위 {{ up }}명 승급{% else %}최고 티어라 승급 없음{% endif %} · {% if down %}아래 {{ down }}명 강등{% else %}강등 없음{% endif %} · 승급은 이번 주 {{ xp_rules.PROMOTE_MIN_XP }}XP 이상 · 같은 XP면 먼저 모은 사람이 위</p>
+  {% endif %}
+
+  <details class="card league-rules">
+    <summary>XP는 이렇게 모아요</summary>
+    <ul>
+      <li>루틴 운동: 한 세트 {{ xp_rules.SET_XP }}XP (기록 하나에 최대 {{ xp_rules.SET_XP_CAP }}), 끝까지 하면 +{{ xp_rules.FINISH_XP }}</li>
+      <li>실시간 대결: 정자세 개수 + 이기면 {{ bonus.win }}, 비기면 {{ bonus.draw }}, 지면 {{ bonus.lose }}</li>
+      <li>친구 내기: 정자세 개수 + {{ xp_rules.CHALLENGE_BONUS }}</li>
+      <li>카메라 연습: 정자세 개수 (하루 최대 {{ xp_rules.PRACTICE_DAILY_CAP }}XP)</li>
+    </ul>
+    <p class="small">코인은 걸지 않아요. 순위는 같은 티어 방 안에서만 정해지고, 다른 사람에게는 아이디 앞 두 글자만 보여요.</p>
+  </details>
+</main>
+{% endblock %}

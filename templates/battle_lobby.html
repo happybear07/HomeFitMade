@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}실시간 대결 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('battle.ranking') }}">랭킹</a></header>
+<section class="page-title">
+  <h1>실시간 랜덤 대결</h1>
+  <p>모르는 사람과 <b>{{ time_limit }}초</b> 동안 동시에 겨뤄요. 상대 개수가 실시간으로 보이고, <b>정자세 개수</b>가 많은 쪽이 이겨요.</p>
+</section>
+<main class="pose">
+  {% set og = overall.grade %}
+  <a class="card rank-hero" href="{{ url_for('battle.ranking') }}">
+    <img class="rank-emblem rank-emblem-lg" src="{{ url_for('static', filename=og.image) }}" alt="{{ og.letter }} 등급 표식" width="112" height="112">
+    <div class="rank-hero-text">
+      <span class="small">종합 랭크 · {{ og.name }}</span>
+      <strong class="num rank-score">{{ overall.rating }}<small>점</small></strong>
+      <span class="small">{{ (overall.rank ~ '위') if overall.rank else '순위 없음' }} · {{ overall.wins }}승 {{ overall.losses }}패 {{ overall.draws }}무</span>
+      <span class="small rank-next">{% if og.letter == '?' %}한 종목에서 {{ placement }}판을 하면 등급이 매겨져요{% elif og.next_letter %}{{ og.next_letter }} 등급까지 {{ og.to_next }}점{% else %}최고 등급이에요{% endif %}</span>
+    </div>
+  </a>
+
+  <ul class="card rank-list" aria-label="종목별 랭크">
+    {% for r in by_exercise %}
+    <li>
+      <img class="rank-emblem" src="{{ url_for('static', filename=r.grade.image) }}" alt="{{ r.grade.letter }} 등급" width="48" height="48" loading="lazy">
+      <span class="rank-name"><strong>{{ r.label }}</strong><span class="small">{% if r.counted %}{{ r.grade.name }} · {{ r.wins }}승 {{ r.losses }}패{% else %}배치 {{ r.games }}/{{ placement }}판{% endif %}</span></span>
+      <span class="rank-num"><strong class="num">{{ r.rating }}</strong><span class="small">{{ (r.rank ~ '위') if r.rank else '순위 없음' }}</span></span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if current %}
+  <a class="card pose-row battle-current" href="{{ url_for('battle.room', bid=current.id) }}">
+    <div><strong>진행 중인 대결이 있어요</strong><span class="small">눌러서 돌아가기</span></div>
+    <span class="chip chip-mint">입장</span>
+  </a>
+  {% else %}
+  <form class="card pose-form" id="battle-find" data-queue-url="{{ url_for('battle.queue') }}" data-leave-url="{{ url_for('battle.leave') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>운동<select name="exercise">{% for r in by_exercise %}<option value="{{ r.key }}">{{ r.label }} · 내 점수 {{ r.rating }}</option>{% endfor %}</select></label>
+    <button class="cta" type="submit" id="battle-go">랜덤 상대 찾기</button>
+    <div class="battle-wait" id="battle-wait" hidden>
+      <span class="battle-spinner" aria-hidden="true"></span>
+      <p><strong>상대를 찾는 중</strong> <span class="num" id="battle-wait-time">0:00</span><br>
+         <span class="small">같은 운동을 고른 사람과 이어져요. 이 화면을 켜 두세요.</span></p>
+      <button class="cta cta-ghost" type="button" id="battle-cancel">그만 찾기</button>
+    </div>
+    <p class="small battle-msg" id="battle-msg" role="status"></p>
+    <p class="small">코인은 걸지 않아요. 이기면 그 종목의 랭킹 점수가 오르고 지면 내려가요. 둘 다 준비하지 않거나 기록이 없으면 점수는 그대로예요.</p>
+  </form>
+  {% endif %}
+
+  <section class="section">
+    <div class="section-head"><h2>최근 대결</h2><a class="more" href="{{ url_for('battle.ranking') }}">랭킹 보기</a></div>
+    {% if not history %}<p class="small">아직 대결 기록이 없어요.</p>{% endif %}
+    {% for h in history %}
+    <a class="card pose-row" href="{{ url_for('battle.room', bid=h.id) }}">
+      <div><strong>{{ h.label }}</strong><span class="small">상대: {{ h.other_name }}</span></div>
+      <span class="chip {{ 'chip-mint' if h.result == 'win' else 'chip-white' }}">
+        {% if not h.result %}진행 중{% elif h.result == 'win' %}승리{% elif h.result == 'lose' %}패배{% elif h.result == 'draw' %}무승부{% else %}취소{% endif %}
+        {% if h.rating %} · {{ '%+d' % h.rating }}점{% endif %}
+      </span>
+    </a>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/battle/lobby.js') }}"></script>
+{% endblock %}

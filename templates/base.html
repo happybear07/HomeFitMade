@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}홈핏 메이트{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+{# 탭 아이콘: 홈 화면은 보이는 곰(시연용 ?stage= 포함)과, 다른 화면은 운동을 쉰 날짜에 따른 표정과 같다 #}
+{% set icon_mood = mood if mood is defined else (app_icon.mood if app_icon else 'happy') %}
+<link rel="icon" type="image/png" href="{{ url_for('static', filename=mascot_favicon(icon_mood)) }}">
+<link rel="manifest" href="{{ url_for('pwa.manifest') }}">
+<meta name="theme-color" content="#32B291">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="홈핏 메이트">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}?v=3">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach-v2.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pose.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bear-levels.css') }}">
+</head>
+<body class="stage-{{ stage | default('g0') }}" data-badge="{{ app_icon.badge if app_icon else '' }}">
+<div class="app {% block app_class %}{% endblock %}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-wrap" role="status">
+      {% for cat, msg in messages %}
+        <p class="note {{ 'note-danger' if cat == 'error' else 'note-mint' }}">{{ msg }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</div>
+{% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/page.js') }}" data-sw="{{ url_for('pwa.service_worker') }}"></script>
+<script src="{{ url_for('static', filename='js/push.js') }}" defer></script>
+</body>
+</html>

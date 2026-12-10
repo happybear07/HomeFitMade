@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "macros.html" import back, icon, tabbar, thumb %}
+{% block title %}운동 기록 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('home.index')) }}<a class="top-link" href="{{ url_for('coach.index') }}">맞춤 코치</a></header>
+<section class="page-title"><h1>운동 기록</h1></section>
+
+<section class="headline">
+  <p class="big-line">{{ month }}월에 <span class="accent">{{ done_days }}일</span> 운동했어요</p>
+  <p style="margin-top: 4px; font-size: 14px; color: var(--text-sub)">지금 {{ streak }}일 연속 · 중단 {{ stopped }}번</p>
+</section>
+
+<section class="card cal" id="cal" aria-label="{{ year }}년 {{ month }}월 달력">
+  <div class="cal-head">
+    <a class="icon-btn" href="{{ url_for('records.show', month=prev) }}" aria-label="이전 달">{{ icon('back', 20) }}</a>
+    <span class="num">{{ year }}년 {{ month }}월</span>
+    <a class="icon-btn" href="{{ url_for('records.show', month=next) }}" aria-label="다음 달">{{ icon('next', 20) }}</a>
+  </div>
+  <div class="cal-grid">
+    {% for w in '일월화수목금토' %}<span class="dow">{{ w }}</span>{% endfor %}
+    {% for _ in range(lead) %}<span></span>{% endfor %}
+    {# 오늘까지의 날짜는 눌러서 그날 기록을 본다 #}
+    {% for d, mark in marks %}
+      {% set label = MARK_LABEL[mark] %}
+      {% if mark == 'later' %}
+      <span class="cell later num">{{ d.day }}</span>
+      {% else %}
+      <a class="cell {{ mark }} num{{ ' is-sel' if d == picked }}" href="{{ url_for('records.show', day=d.isoformat()) }}#cal"
+         {% if mark == 'today' %}aria-current="date"{% endif %} aria-label="{{ d.month }}월 {{ d.day }}일 {{ label }} · 기록 보기"
+         {% if mark in ('done', 'stopped', 'shield') %}title="{{ label }}"{% endif %}>{{ d.day }}</a>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="legend">
+    <span><i style="background: #D8F7EE; box-shadow: inset 0 0 0 1px #9FD9C8"></i>완료</span>
+    <span><i style="border: 1.5px dashed #8A8381; box-sizing: border-box"></i>중단</span>
+    <span><i style="background: #1C7460"></i>오늘</span>
+    <span><i style="background: #E8EAF4; box-shadow: inset 0 0 0 1px #A9B2DC"></i>보호권</span>
+  </div>
+</section>
+
+{% if detail %}
+{# 달력에서 고른 날의 운동 기록 #}
+<section class="card dd" id="day" aria-live="polite">
+  <div class="dd-head">
+    <h2>{{ detail.day | ko_date }}</h2>
+    {% set chip = {'done': ('chip-mint', '✓ 운동한 날'), 'stopped': ('chip-grey', '⏸ 중단한 날'), 'shield': ('dd-chip-shield', '🛡 보호권'), 'today': ('chip-white', '오늘'), 'empty': ('chip-white', '🌙 쉰 날')}[detail.mark] %}
+    <span class="chip chip-sm {{ chip[0] }}">{{ chip[1] }}</span>
+  </div>
+  {% if detail.records %}
+  <div class="dd-stats">
+    <span><b class="num">{{ detail.minutes | minutes }}</b><small>⏱ 시간</small></span>
+    <span><b class="num">{{ detail.calories }}</b><small>🔥 kcal</small></span>
+    <span><b class="num">{{ detail.records | sum(attribute='sets_n') }}</b><small>💪 세트</small></span>
+  </div>
+  {% for r in detail.records %}
+  <div class="dd-rec">
+    <div class="dd-rec-head">
+      <strong>{% if r.time %}{{ r.time }} · {% endif %}{{ r.part or '운동' }} 루틴{% if r.boss_live %} ⚔️{% endif %}</strong>
+      <span class="chip chip-sm {{ 'chip-mint' if r.completed else 'chip-grey' }}">{{ '완료' if r.completed else '중단' }}</span>
+    </div>
+    <ul class="dd-items">
+      {% for it in r['items'] %}
+      <li class="{{ 'is-skip' if it.skipped or not it.sets_done }}">
+        {{ thumb(it.part, small=true, ex_id=it.id if it.known else none) }}
+        <div class="dd-name"><span>{{ it.name }}</span>
+          <small>{% if it.skipped and not it.sets_done %}건너뜀{% else %}{{ it.unit | amount(it.reps) }} × {{ it.sets_done }}/{{ it.sets_planned or it.sets_done }}세트{% endif %}</small>
+        </div>
+        {% if it.effort %}<span class="dd-eff" title="{{ it.effort }}">{{ {'쉬웠어요': '😌', '적당해요': '🙂', '힘들었어요': '😮‍💨'}.get(it.effort, '') }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if r.feedback %}<p class="small dd-feel">오늘 운동은 <b>{{ r.feedback }}</b></p>{% endif %}
+  </div>
+  {% endfor %}
+  {% elif detail.mark == 'shield' %}
+  <p class="dd-empty">🛡 보호권으로 연속 기록을 지킨 날이에요</p>
+  {% elif detail.mark == 'today' %}
+  <p class="dd-empty">아직 오늘 운동 기록이 없어요</p>
+  {% else %}
+  <p class="dd-empty">🌙 이 날은 쉬었어요</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card donut-card">
+  <h2>부위별 운동량</h2>
+  <p class="small" style="margin-top: 2px">이번 달 세트 수</p>
+  <div class="donut-row">
+    <div class="donut">
+      <svg width="140" height="140" viewBox="0 0 160 160" role="img" aria-label="상체 {{ sets['상체'] }}세트, 하체 {{ sets['하체'] }}세트, 코어 {{ sets['코어'] }}세트">
+        <circle cx="80" cy="80" r="56" fill="none" stroke="#E8E2E0" stroke-width="24"></circle>
+        {% for s in donut %}
+        <circle cx="80" cy="80" r="56" fill="none" stroke="{{ s.color }}" stroke-width="24" stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}" transform="rotate(-90 80 80)"></circle>
+        {% endfor %}
+      </svg>
+      <div class="center"><b class="num">{{ total_sets }}</b><span class="small">세트</span></div>
+    </div>
+    <ul class="keys">
+      {% for part, color in [('상체', '#D1A08A'), ('하체', '#1C7460'), ('코어', '#111111')] %}
+      <li><i style="background: {{ color }}"></i><span>{{ part }}</span><strong class="num">{{ sets[part] }}</strong></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <p class="note note-plain" style="margin-top: 14px">
+    {% if weakest %}{{ weakest }}를 조금 더 하면 균형이 맞아요.{% else %}이번 달 기록이 아직 없어요.{% endif %}
+  </p>
+</section>
+
+<section class="section" style="margin-top: 20px">
+  <h2 style="margin: 0 0 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em">최근 기록</h2>
+  <ul class="card list">
+    {% for r in recent %}
+    {% set done_n = r['items'] | selectattr('sets_done') | list | length %}
+    <li class="rec-row">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span class="num" style="font-size: 15px; font-weight: 700">{{ r.date | ko_date }}</span>
+        <span class="ex-sub">
+          {% if r.completed %}운동 {{ done_n }}개 · {{ r.minutes | minutes }} · {{ r.calories }}kcal
+          {% else %}운동 {{ done_n }}/{{ r['items'] | length }} · {{ r.minutes | minutes }}{% endif %}
+        </span>
+      </div>
+      <span class="chip chip-sm {{ 'chip-mint' if r.completed else 'chip-grey' }}">{{ '완료' if r.completed else '중단' }}</span>
+    </li>
+    {% else %}
+    <li><p class="empty-text">아직 기록이 없어요. 첫 루틴을 끝내면 여기에 쌓여요.</p></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<p class="disclaimer" style="margin: 14px 20px 0">{{ DISCLAIMER }}</p>
+{{ tabbar('records') }}
+{% endblock %}

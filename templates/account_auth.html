@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}{{ '회원가입' if signup else '로그인' }} · 홈핏 메이트{% endblock %}
+{% block body %}
+<section class="hf-auth">
+  <img class="hf-auth-bear" src="{{ url_for('static',filename=mascot_img('happy')) }}" alt="핏이">
+  <span class="eyebrow">HOMEFIT MATE</span>
+  <h1>{{ '핏이와 새롭게 시작해요' if signup else '다시 만났네요!' }}</h1>
+  <p class="small">{{ '개인 계정에 운동 목표와 기록을 안전하게 보관해요.' if signup else '나만의 핏이와 운동 기록을 불러와요.' }}</p>
+  <form class="card hf-form" method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>아이디<input name="username" autocomplete="username" required minlength="3" maxlength="32" placeholder="영문·숫자 3~32자"></label>
+    <label>비밀번호<input type="password" name="password" autocomplete="{{ 'new-password' if signup else 'current-password' }}" required minlength="10" maxlength="128" placeholder="10자 이상"></label>
+    {% if signup %}<label>비밀번호 확인<input type="password" name="confirm" autocomplete="new-password" required minlength="10" maxlength="128"></label>{% endif %}
+    {% if signup and config.get('REQUIRE_CONSENT') %}
+    <label class="consent small"><input type="checkbox" name="consent" value="yes" required>
+      키·몸무게 같은 건강 정보와 운동 기록을 루틴 추천에 쓰는 데 동의해요 (<a href="{{ url_for('account.privacy') }}" target="_blank" rel="noopener">개인정보 처리방침</a>)</label>
+    {% endif %}
+    <button class="cta" type="submit">{{ '회원가입' if signup else '로그인' }}</button>
+    <a class="hf-link" href="{{ url_for('account.login' if signup else 'account.signup') }}">{{ '이미 계정이 있어요' if signup else '새 계정 만들기' }}</a>
+  </form>
+  {% if config.get('LOCAL_ADMIN_SIGNUP', True) %}
+  <p class="small">이 계정은 {{ "이 폰 안에만" if config.MOBILE_APP else "이 PC의 로컬 데이터베이스에" }} 저장돼요. 다른 기기와 자동 동기화되지 않아요.</p>
+  {% if signup %}<p class="small">첫 로컬 계정은 공용 시범 영상 관리자 권한을 가집니다.</p>{% endif %}
+  {% else %}
+  <p class="small">계정과 운동 기록은 이 웹사이트의 서버에 저장되고, 신체정보와 기록은 암호화돼요. 같은 계정으로 휴대폰과 PC에서 이어서 쓸 수 있고, 한 번 로그인하면 1년 동안 유지돼요.</p>
+  {% endif %}
+</section>
+{% endblock %}

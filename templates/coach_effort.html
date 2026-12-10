@@ -1,0 +1,18 @@
+{# 운동별 느낌(선택): 맞춤 코치가 다음 운동량에 참고. 고르지 않으면 저장하지 않는다 #}
+{% set items = record['items'] | selectattr('sets_done') | rejectattr('skipped') | list %}
+{% if items %}
+<section class="card cx-card">
+  <div class="cx-head"><span class="cx-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01"/></svg></span>
+    <div><h2>운동별로 어땠나요?</h2><span>선택 · 맞춤 코치가 다음 운동량에 참고해요</span></div></div>
+  <form method="post" action="{{ url_for('workout.item_feedback') }}" class="cx-feel">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% for item in items %}
+    <fieldset class="cx-feel-row"><legend class="sr-only">{{ coach_names.get(item.id, item.id) }}</legend>
+      <strong aria-hidden="true">{{ coach_names.get(item.id, item.id) }}</strong>
+      <div class="pills">{% for f, ico in [('쉬웠어요','😌'),('적당해요','🙂'),('힘들었어요','😮‍💨')] if f in feedback %}<label><input type="radio" name="effort_{{ item.id }}" value="{{ f }}" {{ 'checked' if item.effort == f }}><span aria-hidden="true">{{ ico }}</span>&nbsp;{{ f }}</label>{% endfor %}</div>
+    </fieldset>
+    {% endfor %}
+    <button class="cx-btn is-main" type="submit">종목별 느낌 저장</button>
+  </form>
+</section>
+{% endif %}

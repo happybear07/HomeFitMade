@@ -1,0 +1,18 @@
+<section class="section" aria-label="운동 목표와 성장">
+  {% from "macros.html" import bar %}<div class="section-head"><h2>핏이와 함께 성장하기</h2><a class="more" href="{{ url_for('setup.edit') }}">목표 수정</a></div>
+  <div class="card" style="padding:16px;display:grid;gap:12px">
+    {% if not game %}<div class="row" style="justify-content:space-between"><strong>Lv. {{ coach.level }} · {{ coach.xp }} XP</strong><span class="chip chip-mint">{{ coach.days }}일 운동</span></div>
+    {{ bar(coach.level_xp, 200, '레벨 경험치') }}
+    <span class="small">{{ coach.level_xp }} / 200 XP · 완료 날짜당 50 XP</span>
+    {% endif %}
+    <div class="hf-goal">
+      <div class="hf-goal-head"><strong>이번 주 목표 {{ coach.weekly }} / {{ coach.goal }}일</strong><span class="num hf-goal-pct">{{ coach.percent }}%</span></div>
+      {{ bar(coach.percent, 100, '주간 목표 달성률') }}
+    </div>
+    <p class="note note-mint">{{ coach.mission }}</p>
+    {% if not coach.done_today and coach.weekly < coach.goal %}
+    <a class="cta" href="{{ url_for('routine.show', minutes=5, effort='가볍게') if coach.returning or coach.days == 0 else url_for('routine.show') }}">{{ '5분 가벼운 운동' if coach.returning or coach.days == 0 else '오늘의 미션 시작' }}</a>
+    {% endif %}
+    {% if coach.badges %}<div class="chips" aria-label="획득 배지">{% for badge in coach.badges %}<span class="chip chip-mint">{{ badge }}</span>{% endfor %}</div>{% endif %}
+  </div>
+</section>

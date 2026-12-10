@@ -1,0 +1,22 @@
+/* 핏이 11단계 (쉰 날짜 1·2·4·…·512일) */
+.bear-circle.bear-lv { width: 120px; height: 120px; border-radius: 28px; background: #F6F3EE; }
+.bear-circle.bear-lv img { left: 0; top: 0; width: 120px; height: 120px; }
+.bear-lv.lv0 { background: #D8F7EE; }
+.bear-lv.lv1, .bear-lv.lv2 { background: #ECE7E6; }
+.bear-lv.lv3, .bear-lv.lv4 { background: #E3F0FA; }
+.bear-lv.lv5 { background: #FDECEA; }
+.bear-lv.lv6, .bear-lv.lv7 { background: #E6E1E0; }
+.bear-lv.lv8, .bear-lv.lv9, .bear-lv.lv10 { background: #EFEAE3; }
+.bear-talk { margin: 12px 16px 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.bear-talk-head { display: flex; align-items: baseline; gap: 8px; }
+.bear-talk-head strong { font-size: 16px; }
+.bear-talk p { margin: 0; font-size: 14px; color: #57504A; }
+.bear-talk .bear-next { color: #B42318; font-weight: 600; }
+.bear-talk.lv0 .bear-next { color: #1C7460; }
+.bear-bell { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 600; color: #1C7460; text-decoration: none; }
+.push-box select { margin-top: 6px; width: 100%; padding: 10px; border-radius: 12px; border: 1px solid #D9D2C7; font-size: 15px; background: #fff; }
+.push-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.push-actions button { flex: 1 1 auto; }
+.push-box .push-off-btn, .push-box .push-test-btn { display: none; }
+.push-box.on .push-off-btn, .push-box.on .push-test-btn { display: inline-block; }
+.push-box.on .push-on-btn { display: none; }

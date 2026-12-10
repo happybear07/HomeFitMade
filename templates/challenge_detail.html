@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}내기 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('pose.challenges')) }}</header>
+<section class="page-title">
+  <h1>{{ ch.label }} {{ ch.time_limit }}초 내기</h1>
+  <p>{{ ch.creator_name or '탈퇴한 사용자' }}님이 만든 내기 · 건 코인 {{ ch.stake }} C</p>
+</section>
+<main class="pose">
+  <div class="pose-versus card">
+    {% for who, res in [(ch.creator_name or '탈퇴한 사용자', ch.creator_result), (ch.opponent_name or '참가자 없음', ch.opponent_result)] %}
+    <div class="pose-side {{ 'is-win' if ch.state in ('done', 'expired') and ((loop.first and ch.winner == ch.creator) or (not loop.first and ch.winner and ch.winner == ch.opponent)) }}">
+      <span class="small">{{ who }}</span>
+      {% if res and (ch.state in ('done', 'expired') or (ch.role == 'creator' and loop.first) or (ch.role == 'opponent' and not loop.first)) %}
+        <span class="num big">{{ res.good_reps }}</span><span class="small">정자세 · 전체 {{ res.reps }} · 자세 {{ res.form_score }}점</span>
+      {% elif res %}
+        <span class="big">✓</span><span class="small">결과 제출함 (끝나면 공개)</span>
+      {% else %}
+        <span class="big">–</span><span class="small">아직 안 함</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <p class="pose-verdict">
+    {% if ch.state == 'open' %}상대를 기다리고 있어요. {{ ch.hours_left }}시간 안에 아무도 참가하지 않으면 코인은 돌아와요.
+    {% elif ch.state == 'playing' %}둘 다 결과를 내면 승패가 정해져요. 남은 시간 {{ ch.hours_left }}시간.
+    {% elif ch.winner and ch.winner == account.id %}이겼어요! +{{ ch.stake }} C
+    {% elif ch.winner and ch.role %}아쉽게 졌어요. −{{ ch.stake }} C
+    {% elif ch.winner %}{{ ch.creator_name if ch.winner == ch.creator else ch.opponent_name }}님이 이겼어요.
+    {% else %}무승부예요. 건 코인은 그대로 돌아왔어요.{% endif %}
+  </p>
+
+  {% if can_play %}
+  <a class="cta" href="{{ url_for('pose.page', challenge=ch.code) }}">지금 도전하기</a>
+  {% elif can_join %}
+  <form method="post" action="{{ url_for('pose.join', code=ch.code) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="cta" type="submit">{{ ch.stake }} C 걸고 참가하기</button>
+  </form>
+  {% endif %}
+
+  {% if ch.role == 'creator' and ch.state == 'open' %}
+  <div class="card pose-share">
+    <span class="small">친구에게 이 링크나 코드를 보내세요</span>
+    <code>{{ share_url }}</code>
+    <span class="small">코드: <b>{{ ch.code }}</b></span>
+  </div>
+  {% endif %}
+  <p class="small">개수는 각자 기기에서 영상으로 센 값이에요. 서버는 시간에 비해 지나치게 많은 기록만 걸러요. 서로 믿고 즐겁게 해 주세요.</p>
+</main>
+{% endblock %}

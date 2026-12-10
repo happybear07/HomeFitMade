@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}랭킹 · 홈핏 메이트{% endblock %}
+{% block body %}
+<header class="topbar">{{ back(url_for('battle.lobby')) }}<a class="top-link" href="{{ url_for('battle.lobby') }}">대결하기</a></header>
+<section class="page-title">
+  <h1>대결 랭킹</h1>
+  {% if view %}
+  <p>{{ exercises[view] }} 대결에서 이기면 점수가 오르고 지면 내려가요. 강한 상대를 이길수록 많이 올라요(Elo, 처음 1000점).</p>
+  {% else %}
+  <p>종목 점수에서 1000점을 넘은 만큼을 종목별 비율대로 더한 점수예요. 한 종목에서 {{ placement }}판을 해야 종합 점수에 들어가요.</p>
+  {% endif %}
+</section>
+<nav class="seg battle-tabs" aria-label="랭킹 종류">
+  <a href="{{ url_for('battle.ranking') }}" class="{{ 'is-on' if not view }}"{% if not view %} aria-current="page"{% endif %}>종합</a>
+  {% for k, n in exercises.items() %}
+  <a href="{{ url_for('battle.ranking', exercise=k) }}" class="{{ 'is-on' if view == k }}"{% if view == k %} aria-current="page"{% endif %}>{{ n }}</a>
+  {% endfor %}
+</nav>
+<main class="pose">
+  <div class="card battle-me">
+    <div><span class="num big">{{ mine.rating }}</span><span class="small">{{ '내 ' ~ exercises[view] ~ ' 점수' if view else '내 종합 점수' }}</span></div>
+    <div><span class="num big">{{ mine.rank or '–' }}</span><span class="small">내 순위</span></div>
+    <div><span class="num big">{{ mine.wins }}<small>승</small> {{ mine.losses }}<small>패</small></span><span class="small">{{ mine.draws }}무</span></div>
+  </div>
+
+  <table class="card battle-table battle-mine">
+    <caption class="small">종목별 내 기록</caption>
+    <thead><tr><th scope="col">종목</th><th scope="col">점수</th><th scope="col">순위</th><th scope="col">전적</th><th scope="col">종합 반영</th></tr></thead>
+    <tbody>
+      {% for r in by_exercise %}
+      <tr class="{{ 'is-on' if view == r.key }}">
+        <th scope="row"><a href="{{ url_for('battle.ranking', exercise=r.key) }}">{{ r.label }}</a></th>
+        <td>{{ r.rating }}</td>
+        <td>{{ r.rank or '–' }}</td>
+        <td>{{ r.wins }}-{{ r.losses }}-{{ r.draws }}</td>
+        <td class="small">{% if r.counted %}× {{ r.weight }}{% else %}배치 {{ r.games }}/{{ placement }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if not rows %}<p class="small">아직 {{ exercises[view] ~ ' ' if view }}대결을 한 사람이 없어요. 첫 번째 주인공이 되어 보세요!</p>{% endif %}
+  <ol class="card battle-rank">
+    {% for r in rows %}
+    <li class="{{ 'is-me' if r.me }}">
+      <span class="num battle-rank-no">{{ loop.index }}</span>
+      <span class="battle-rank-name">{{ r.name }}{% if r.me %} <b>(나)</b>{% endif %}</span>
+      <span class="small">{{ r.wins }}승 {{ r.losses }}패 {{ r.draws }}무</span>
+      <span class="num battle-rank-pt">{{ r.rating }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="small">다른 사람에게는 아이디 앞 두 글자만 보여요. 대결에는 코인을 걸지 않고, 랭킹 점수만 바뀌어요.</p>
+</main>
+{% endblock %}

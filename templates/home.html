@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, thumb, tabbar %}
+{% block body %}
+{% if stage == 'g2' %}
+<div class="alert-bar" role="alert">{{ icon('warn', 18) }}{{ gap }}일 동안 운동 기록이 없어요</div>
+{% endif %}
+
+<header class="home-head">
+  <div class="row">
+    <span class="brand">홈핏 메이트</span>
+    <a class="icon-btn" href="{{ url_for('setup.edit') }}" aria-label="설정: 내 정보 수정" style="margin-right: -10px">{{ icon('settings', 22, 1.8) }}</a>
+  </div>
+  <div class="week" aria-label="이번 주 운동">
+    {% for d, mark in week %}
+    <div class="d">
+      <span class="lbl">{{ '월화수목금토일'[loop.index0] }}</span>
+      <span class="day {{ mark }} num" {% if mark == 'today' or d == today %}aria-current="date"{% endif %}
+            title="{{ MARK_LABEL[mark] }}">{{ d.day }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</header>
+
+<section class="card hero">
+  <div class="txt">
+    {% if stage == 'g0' and streak > 0 %}
+      <span class="eyebrow">연속 운동</span>
+      <h1><span class="accent">{{ streak }}일째</span><span>이어가는 중</span></h1>
+      <p>{% if done_today %}오늘 운동 완료! 내일도 만나요{% else %}오늘 하면 {{ streak + 1 }}일 연속이에요{% endif %}</p>
+    {% elif stage == 'g0' and not has_records %}
+      <span class="eyebrow">반가워요</span>
+      <h1><span class="accent">첫 운동</span><span>시작해 볼까요?</span></h1>
+    {% else %}
+      <span class="eyebrow">마지막 운동 후</span>
+      <h1><span style="color: {{ '#B42318' if stage == 'g2' else ('#111111' if stage == 'g3' else '#1C7460') }}">{{ gap }}일째</span><span>쉬는 중</span></h1>
+      <p>{{ {'g0': '오늘 하면 다시 연속이 시작돼요', 'g1': '오늘은 운동할까요?', 'g2': '2주가 되면 화면이 흑백이 돼요', 'g3': '운동을 한 번 끝내면 색이 돌아와요'}[stage] }}</p>
+    {% endif %}
+  </div>
+  <div class="bear-circle bear-lv lv{{ bear }}">
+    <img src="{{ url_for('static', filename=mascot_level(bear)) }}" alt="{{ bear_alt | replace('곰', mascot_name) }}">
+  </div>
+</section>
+
+<section class="card bear-talk lv{{ bear }}" aria-live="polite">
+  <div class="bear-talk-head"><span class="eyebrow">핏이 {{ bear }}단계</span><strong>{{ bear_title }}</strong></div>
+  <p>{{ bear_msg }}</p>
+  {% if has_records and bear_next %}
+  <p class="bear-next">{% if bear == 0 %}내일 운동을 쉬면 핏이가 바뀌기 시작해요{% else %}이대로 쉬면 <b class="num">{{ bear_next }}일</b> 뒤 핏이가 또 바뀌어요{% endif %}</p>
+  {% endif %}
+  {% if account and not push_subscribed %}
+  <a class="bear-bell" href="{{ url_for('account.settings') }}#push">🔔 핏이 알림 받기</a>
+  {% endif %}
+</section>
+
+
+{% if shield and shield.kind == 'yesterday' %}
+{# 어제 하루를 쉬어 연속이 끊긴 순간: 코인으로 어제를 지킬지 묻는다 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shop.css') }}">
+<form class="card sh-offer" method="post" action="{{ url_for('game.use_shield') }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="day" value="{{ shield.day.isoformat() }}">
+  <span class="sh-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
+  <div class="sh-txt"><strong>어제 쉰 날을 지킬까요?</strong><span class="small">보호권 {{ shield_price }} C · 연속 기록이 이어져요</span></div>
+  <button class="hf-mini" type="submit" {{ 'disabled' if not game or game.coins < shield_price }}>{{ '🛡 지키기' if game and game.coins >= shield_price else '코인 부족' }}</button>
+</form>
+{% endif %}
+
+{% if account %}<div class="hf-account-link"><span>{{ account.username }}님</span><a href="{{ url_for('account.settings') }}">계정 · 개인정보</a></div>{% endif %}
+{# 대결·랭크 바로가기: 글 대신 아이콘 타일 한 줄. 자세한 설명은 aria-label(화면 읽기)에 둔다 #}
+<nav class="card quick" aria-label="대결 · 랭크 · 카메라 바로가기">
+  <a class="quick-item" href="{{ url_for('battle.lobby') }}" aria-label="실시간 랜덤 대결: 모르는 사람과 동시에 겨루고 랭킹을 올려요">
+    <span class="quick-ico" style="background: #D8F7EE; color: #1C7460">
+      <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg>
+    </span>
+    <span class="quick-lbl">대결</span>
+  </a>
+  {% if rank %}
+  <a class="quick-item" href="{{ url_for('battle.ranking') }}" aria-label="대결 랭크 {{ rank.letter }} {{ rank.name }}: 랭킹 보기">
+    <span class="quick-ico quick-emblem"><img src="{{ url_for('static', filename=rank.image) }}" alt=""></span>
+    <span class="quick-lbl">랭크</span>
+  </a>
+  {% endif %}
+  {% if league %}{% from "_tier_badge.html" import badge %}
+  <a class="quick-item" href="{{ url_for('league.page') }}"
+     aria-label="주간 리그 · {{ league.tier.name }}: {% if league.joined %}이번 주 {{ league.xp }} XP{% else %}이번 주 첫 운동으로 참가{% endif %}">
+    <span class="quick-ico quick-emblem">{{ badge(league.tier, 38) }}</span>
+    <span class="quick-lbl">리그</span>
+  </a>
+  {% endif %}
+  <a class="quick-item" href="{{ url_for('boss.page') }}" aria-label="주간 보스 레이드: 운동으로 보스 HP를 깎고 코인 · XP · 칭호를 얻어요">
+    <span class="quick-ico" style="background: #FCEBDD; color: #C2612B">
+      <svg viewBox="0 0 24 24"><path d="M14.5 3.5H20v5.5L9.5 19.5l-5-5z"/><path d="m7 12 5 5M4 20l2.5-2.5M3.5 15.5l5 5"/></svg>
+    </span>
+    <span class="quick-lbl">보스</span>
+  </a>
+  <a class="quick-item" href="{{ url_for('pose.page') }}" aria-label="자세 분석: 카메라로 개수와 자세를 봐요">
+    <span class="quick-ico" style="background: #F6E9E3; color: #A8735C">
+      <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+    </span>
+    <span class="quick-lbl">자세</span>
+  </a>
+  <a class="quick-item" href="{{ url_for('pose.challenges') }}" aria-label="친구와 내기: 코인을 걸고 정자세 개수로 겨뤄요">
+    <span class="quick-ico" style="background: #E8EAF4; color: #4A5899">
+      <svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg>
+    </span>
+    <span class="quick-lbl">내기</span>
+  </a>
+  <a class="quick-item" href="{{ url_for('camera_coach.assessment') }}" aria-label="나의 운동 능력 평가: 카메라 3종 측정으로 부위별 추천 단계를 정해요">
+    <span class="quick-ico" style="background: #D8F7EE; color: #1C7460">
+      <svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg>
+    </span>
+    <span class="quick-lbl">평가</span>
+  </a>
+  <a class="quick-item" href="{{ url_for('camera_coach.index') }}" aria-label="카메라 성장 연구소: 30초 측정, 과거의 나와 실시간 대결, 맞춤 추천">
+    <span class="quick-ico" style="background: #E8EAF4; color: #4A5899">
+      <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 15.5l4-4 3 3 5-6"/><path d="M14.5 8.5H18V12"/></svg>
+    </span>
+    <span class="quick-lbl">성장</span>
+  </a>
+</nav>
+{% include "coach_card.html" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/coach.css') }}">
+<a class="card cx-entry" href="{{ url_for('coach.index') }}"><span class="cx-ico"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span><div><strong>맞춤 코치</strong><span class="small">주간 계획 · 운동별 분석 · 체성분</span></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+{% if game %}{% include 'game_card.html' %}{% endif %}
+
+<section class="section">
+  <div class="section-head">
+    <h2>오늘의 루틴</h2>
+    <a class="more" href="{{ url_for('routine.show') }}">전체 보기{{ icon('next', 16) }}</a>
+  </div>
+  <div class="card">
+    <ul class="list">
+      {% for it in routine['items'][:3] %}
+      {% set ex = by_id[it.id] %}
+      <li class="ex-row" style="padding: 10px 0">
+        {{ thumb(ex.part, small=true, ex_id=ex.id) }}
+        <div class="grow" style="gap: 1px">
+          <span class="ex-name">{{ ex.name }}</span>
+          <span class="ex-sub">{{ ex.part }}</span>
+        </div>
+        <span class="rt-dose num">{{ it | dose }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="list-foot" style="margin: 0 16px">
+      <span>{{ routine.level }} · 운동 {{ routine['items'] | length }}개</span>
+      <strong>약 {{ minutes | minutes }}</strong>
+    </div>
+  </div>
+</section>
+
+<section class="section"><div class="section-head"><h2>운동 도감</h2><a class="more" href="{{ url_for('routine.catalog') }}">전체 운동 보기{{ icon('next', 16) }}</a></div></section>
+<p class="disclaimer" style="margin: 12px 20px 0">{{ DISCLAIMER }}</p>
+
+{{ tabbar('home') }}
+{% endblock %}
