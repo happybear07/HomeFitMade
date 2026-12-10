@@ -48,7 +48,8 @@ def register(app) -> None:
         # 템플릿에서: mascot_img('happy') → 내 핏이의 웃는 그림 경로, mascot_name → '곰' 등
         return {"app_icon": icon, "mascot": animal, "mascot_name": mascots.MASCOTS[animal],
                 "mascot_img": lambda pose: mascots.image(animal, pose),
-                "mascot_favicon": lambda mood: mascots.favicon(animal, mood)}
+                "mascot_favicon": lambda mood: mascots.favicon(animal, mood),
+                "mascot_level": lambda level: mascots.level_image(animal, level)}
     app.context_processor(_mascot)
 
 

@@ -37,3 +37,17 @@ def image(animal: str, pose: str) -> str:
 
 def favicon(animal: str, mood: str) -> str:
     return f"img/mascot/{pick(animal)}/favicon-{mood if mood in MOODS else 'happy'}.png"
+
+
+def level_image(animal: str, level: int) -> str:
+    """핏이 11단계(운동을 쉰 날짜 1·2·4…512일) 그림. 곰은 처음 만든 img/bear/, 나머지는 동물 폴더."""
+    level = min(max(int(level), 0), 10)
+    animal = pick(animal)
+    return f"img/bear/level{level}.svg" if animal == "bear" else f"img/mascot/{animal}/level{level}.svg"
+
+
+def level_png(animal: str, level: int) -> str:
+    """알림에 크게 붙는 11단계 그림(720x360 PNG)."""
+    level = min(max(int(level), 0), 10)
+    animal = pick(animal)
+    return f"img/bear/png/level{level}.png" if animal == "bear" else f"img/mascot/{animal}/png/level{level}.png"

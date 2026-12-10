@@ -20,6 +20,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from flask import Blueprint, current_app, g, jsonify, request, url_for
 
+from .logic import mascot as mascots
 from .logic.streak import BEAR_TEXT, bear_level, completed_dates, gap_days
 
 KST = timezone(timedelta(hours=9))
@@ -146,9 +147,19 @@ def store() -> PushStore:
     return current_app.extensions["homefit_push"]
 
 
-def _payload(msg: dict) -> dict:
+def _mascot(owner: int) -> str:
+    """알림 그림에 쓸 내가 고른 핏이(곰·토끼·강아지·고양이). 내 정보가 없으면 곰."""
+    try:
+        user = current_app.extensions["homefit_accounts"].user_repo(owner).get() or {}
+    except Exception:
+        user = {}
+    return mascots.pick(user.get("mascot"))
+
+
+def _payload(msg: dict, owner: int | None = None) -> dict:
+    animal = _mascot(owner) if owner is not None else mascots.DEFAULT
     return {**msg, "icon": url_for("static", filename="icons/icon-192.png"),
-            "image": url_for("static", filename=f"img/bear/png/level{msg['level']}.png"), "url": url_for("home.index")}
+            "image": url_for("static", filename=mascots.level_png(animal, msg["level"])), "url": url_for("home.index")}
 
 
 def _records(owner: int) -> list[dict]:
@@ -199,7 +210,7 @@ def test():
     msg = message_for(_records(owner), today) or {"title": "핏이가 신났어요 ✨", "body": "오늘도 운동 완료! 내일도 만나요",
                                                    "badge": 0, "level": 0}
     subs = store().for_owner(owner)
-    sent = sum(sender()(s, _payload(msg), store(), request.host_url.rstrip("/")) for s in subs)
+    sent = sum(sender()(s, _payload(msg, owner), store(), request.host_url.rstrip("/")) for s in subs)
     return jsonify(ok=bool(sent), sent=sent, subscriptions=len(subs))
 
 
@@ -213,7 +224,7 @@ def tick():
         msg = message_for(_records(sub["owner"]), today)
         if msg is None:
             skipped += 1
-        elif sender()(sub, _payload(msg), store(), request.host_url.rstrip("/")):
+        elif sender()(sub, _payload(msg, sub["owner"]), store(), request.host_url.rstrip("/")):
             sent += 1
         else:
             continue   # 실패하면 다음 tick 에 다시 시도
