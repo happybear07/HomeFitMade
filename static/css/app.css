@@ -205,6 +205,28 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .cell.later { color: #8A8381; }
 /* 연속 기록 보호권으로 지킨 날(v1.8.0) */
 .day.shield, .cell.shield { background: #E8EAF4; color: #4A5899; font-weight: 700; box-shadow: inset 0 0 0 1.5px #A9B2DC; }
+a.cell { color: inherit; text-decoration: none; }
+a.cell:hover { box-shadow: inset 0 0 0 1.5px rgba(17, 17, 17, .18); }
+.cell.is-sel { outline: 2.5px solid #111111; outline-offset: 2px; }
+/* 달력에서 고른 날의 기록 카드 */
+.dd { margin: 12px 20px 0; padding: 16px; display: grid; gap: 12px; }
+.dd-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dd-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.dd-chip-shield { background: #E8EAF4; color: #4A5899; }
+.dd-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.dd-stats span { display: grid; gap: 2px; padding: 10px 6px; border-radius: 14px; background: #F4F2F0; text-align: center; }
+.dd-stats b { font-size: 18px; font-weight: 800; }
+.dd-stats small { font-size: 12px; color: var(--text-sub); }
+.dd-rec { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dd-rec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.dd-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dd-items li { display: flex; align-items: center; gap: 10px; }
+.dd-items li.is-skip { opacity: .5; }
+.dd-name { flex: 1; min-width: 0; display: grid; gap: 1px; font-size: 14px; font-weight: 600; }
+.dd-name small { font-size: 12px; font-weight: 500; color: var(--text-sub); }
+.dd-eff { font-size: 18px; }
+.dd-feel { margin: 2px 0 0; }
+.dd-empty { margin: 0; padding: 14px; border-radius: 14px; background: #F4F2F0; text-align: center; font-size: 14px; color: var(--text-sub); }
 .legend { display: flex; gap: 16px; justify-content: center; margin-top: 12px; font-size: 12px; color: var(--text-sub); }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }

@@ -38,13 +38,48 @@ def _donut(sets: dict[str, int]) -> list[dict]:
     return out
 
 
+def _day(arg: str | None, today: date) -> date | None:
+    """?day=2026-12-09 → 그 날짜(미래는 없음). 잘못된 값이면 None."""
+    try:
+        d = date.fromisoformat(arg or "")
+    except ValueError:
+        return None
+    return d if d <= today else None
+
+
+def day_detail(records: list[dict], day: date, by_id: dict, mark: str) -> dict:
+    """달력에서 고른 날의 기록 카드: 그날 기록들과 운동별 세트."""
+    rows = []
+    for r in records:
+        if r.get("date") != day.isoformat():
+            continue
+        items = []
+        for it in r.get("items", []):
+            ex = by_id.get(it.get("id"))
+            items.append({**it, "name": ex.name if ex else it.get("id", "운동"),
+                          "part": ex.part if ex else "코어", "known": bool(ex)})
+        started = str(r.get("started_at") or "")
+        rows.append({**r, "items": items, "time": started[11:16] if len(started) >= 16 else "",
+                     "done_n": sum(1 for it in items if it.get("sets_done", 0) > 0),
+                     "sets_n": sum(it.get("sets_done", 0) for it in items)})
+    rows.sort(key=lambda r: r["time"])
+    return {"day": day, "mark": mark, "records": rows,
+            "minutes": sum(float(r.get("minutes") or 0) for r in rows),
+            "calories": sum(int(r.get("calories") or 0) for r in rows)}
+
+
 @bp.get("/records")
 def show():
     today = clock_today()
-    year, month = _month(request.args.get("month"), today)
+    picked = _day(request.args.get("day"), today)
+    year, month = (picked.year, picked.month) if picked else _month(request.args.get("month"), today)
     all_records = ctx.records().all()
     in_month = [r for r in all_records if r["date"].startswith(f"{year:04d}-{month:02d}")]
     marks = month_marks(all_records, year, month, today, ctx.shields())
+    # 고른 날이 없으면 그 달에서 가장 최근에 운동한 날을 먼저 보여 준다
+    if picked is None:
+        past = [date.fromisoformat(r["date"]) for r in in_month if r["date"] <= today.isoformat()]
+        picked = max(past) if past else None
 
     by_id = ctx.exercises().by_id
     sets = {p: 0 for p in PARTS}
@@ -63,6 +98,7 @@ def show():
         stopped=sum(1 for r in in_month if not r.get("completed")),
         streak=streak_days(all_records, today, ctx.shields()),
         sets=sets, total_sets=sum(sets.values()), donut=_donut(sets), circ=CIRC, weakest=weakest,
-        recent=list(reversed(all_records))[:5],
+        recent=list(reversed(all_records))[:5], picked=picked,
+        detail=day_detail(all_records, picked, by_id, dict(marks).get(picked, "empty")) if picked else None,
         prev=f"{prev_m[0]:04d}-{prev_m[1]:02d}", next=f"{next_m[0]:04d}-{next_m[1]:02d}",
     )
