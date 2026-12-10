@@ -11,8 +11,8 @@ from ..logic.motivation import motivation
 from ..logic import league as league_rules
 from ..logic import battle as battle_rules
 from ..logic import mascot as mascots
-from ..logic.streak import (BEAR_LEVELS, BEAR_TEXT, BEAR_THRESHOLDS, bear_level, days_to_next_level)
-from ..logic.streak import MOOD, STAGES, completed_dates, gap_days, gap_stage, goal_left, streak_days, week_marks
+from ..logic.streak import (BEAR_LEVELS, BEAR_TEXT, BEAR_THRESHOLDS, MOOD, STAGES, bear_level, completed_dates,
+                             days_to_next_level, gap_days, gap_stage, goal_left, streak_days, week_marks)
 from ..logic.game import SHIELD_PRICE, shield_offer
 
 bp = Blueprint("home", __name__)

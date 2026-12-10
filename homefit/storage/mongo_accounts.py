@@ -135,6 +135,15 @@ class MongoAccountStore:
             return None
         return self.account(owner)
 
+    def extend_session(self, owner, token, days):
+        """로그인 기한을 오늘부터 days일로 늘린다. 남은 기한이 (days-5)일보다 짧을 때만 쓴다(SQLite 저장소와 같은 규칙)."""
+        if not isinstance(token, str) or len(token) > 128:
+            return
+        now, digest = time.time(), hashlib.sha256(token.encode()).hexdigest()
+        s = self.db_.auth_sessions.find_one({"_id": digest, "owner": owner})
+        if s and _ts(s["expires"]) < now + (days - 5) * 86400:
+            self.db_.auth_sessions.update_one({"_id": digest}, {"$set": {"expires": _utc(now + days * 86400)}})
+
     def end_session(self, owner, token):
         if isinstance(token, str) and len(token) <= 128:
             self.db_.auth_sessions.delete_one({"_id": hashlib.sha256(token.encode()).hexdigest(), "owner": owner})

@@ -1,8 +1,10 @@
-# 홈핏 메이트 아키텍처 · 구현 설계 (v0.1)
+# 홈핏 메이트 아키텍처 · 구현 구조 (v1.9.0)
 
-- 작성일: 2026-11-23
-- 기준 문서: 기능명세서 v0.1(`docs/홈핏메이트_기능명세서_v0.1.docx`), 운동 데이터(`exercises.json` 26개, `routines.json`, `SOURCES.md`, 검증 보고서 `research/data_verification.md`), 화면 설계 캔버스(S1~S7, 디자인 시스템 v0.6)
+- 고친 날: 2026-12-10 (처음 설계 v0.1: 2026-11-23)
+- 기준 코드: `gochan/v1.9.0` 브랜치 (팀 `main` PR #4까지 + 의찬의 스타일 점검·리팩터링)
+- 기준 문서: 기능명세서 v0.1(`docs/홈핏메이트_기능명세서_v0.1.docx`), 운동 데이터(`data/exercises.json` 26개, `routines.json`, `SOURCES.md`, 검증 보고서 `research/data_verification.md`)
 - 읽는 사람: 팀원 3명. 기능 ID(A-1, C-3 등)는 기능명세서와 같다.
+- 버전별 변경은 [CHANGELOG.md](CHANGELOG.md)에 있다.
 
 ---
 
@@ -11,20 +13,26 @@
 | 결정 | 내용 | 이유 |
 |---|---|---|
 | 실행 | `uv run app.py` 한 줄. 의존성은 `pyproject.toml` 하나에 선언 | 교수님 조건 |
-| 구조 | **routes(화면 전환) → logic(순수 함수) / storage(JSON 입출력)** 3층 | 핵심 로직 위치를 누구나 설명할 수 있게 |
-| 핵심 로직 | `homefit/logic/` 아래 5개 파일. Flask와 파일을 import하지 않는 순수 함수 | 테스트가 쉽고, "추천은 어디 있어?"에 파일 하나로 답할 수 있음 |
-| 데이터 | `exercises.json`은 읽기 전용. 쓰는 파일은 `user.json`, `records.json` 둘뿐 | 정리한 운동 데이터를 앱이 망가뜨리지 않게 |
-| 진행 상태 | 운동 중 상태(몇 번째 운동, 몇 세트)는 Flask `session`에 저장 | DB 없이 새로고침에도 유지 |
-| 검증 | `routines.json` 15개를 정답으로 쓰는 pytest. 아래 규칙으로 **15/15 재현 확인함** | 추천 알고리즘이 문서와 같은지 자동 확인 |
+| 구조 | **routes(화면 전환) → logic(순수 함수) / storage(저장)** 3층 | 핵심 로직 위치를 누구나 설명할 수 있게 |
+| 핵심 로직 | `homefit/logic/` 아래 18개 파일(+ 반올림 도우미 `util.py`). Flask·파일·오늘 날짜를 쓰지 않는 순수 함수 | 테스트가 쉽고, "추천은 어디 있어?"에 파일 하나로 답할 수 있음 |
+| 계정 | 여러 사람이 각자 계정으로 씀. 비밀번호는 scrypt 해시, 신체정보·기록은 Fernet 암호화 | 건강 정보라서 |
+| 저장 | 기본은 SQLite(`data/accounts.sqlite3`). `MONGODB_URI`가 있으면 MongoDB. 두 저장소는 같은 함수 이름을 가짐 | 로컬은 설치 없이, 배포는 서버 DB로 |
+| 운동 데이터 | `exercises.json`은 읽기 전용 | 정리한 운동 데이터를 앱이 망가뜨리지 않게 |
+| 진행 상태 | 운동 중 상태(몇 번째 운동, 몇 세트)는 Flask `session`에 저장 | 새로고침에도 유지 |
+| 알림 | 핏이 알림은 웹 푸시(`homefit/push.py`). GitHub Actions가 15분마다 `/push/tick`을 불러 보낼 사람을 고름 | 서버에 따로 예약 작업을 두지 않아도 되게 |
+| 돌아가는 곳 | PC(`uv run app.py`), 배포 서버(PythonAnywhere·Render), 안드로이드 앱(Chaquopy) 모두 **같은 파이썬 코드** | 한 번 고치면 셋 다 반영 |
+| 검증 | 파이썬 테스트 284개, 자바스크립트 테스트 144개. `routines.json` 15개 정답 재현 포함 | 추천 알고리즘이 문서와 같은지 자동 확인 |
 
 ---
 
 ## 1. 전제와 제약
 
-- 1인 사용자, 로컬 PC 실행, 로그인 없음.
-- Python 3.11 이상, Flask 3.x, 데이터는 JSON 파일(DB 없음).
-- 교수님 조건: ① `uv run app.py` 한 줄로 실행, ② 팀이 핵심 로직의 위치를 직접 설명할 수 있어야 함.
-- 화면은 서버 렌더링(Jinja2). 타이머만 브라우저 JavaScript.
+- 여러 사용자, 각자 회원가입·로그인. 로컬 PC 실행이 기본이고 배포·APK도 지원한다.
+- Python 3.11 이상(APK는 3.12), Flask 3.x, cryptography(암호화), pymongo(배포 DB), tzdata(한국 시간).
+- 교수님 조건: `uv run app.py` 한 줄로 실행, 팀이 핵심 로직의 위치를 직접 설명할 수 있어야 함, 가능한 한 파이썬으로.
+- 화면은 서버 렌더링(Jinja2). 브라우저 JavaScript는 타이머, 카메라 자세 분석(MediaPipe), 실시간 대결 동기화, 3D 동작 그림에만 쓴다.
+- 카메라 영상은 서버로 보내지 않는다. 브라우저 안에서 개수·점수만 계산해 보낸다.
+- 코인은 운동으로만 생긴다. 결제·뽑기가 없고, 대결·리그 순위에 영향을 주지 않는다.
 
 ---
 
@@ -32,19 +40,19 @@
 
 ```
 브라우저 ──HTTP──▶ routes/      화면 전환만 한다 (요청 읽기 → 함수 호출 → 템플릿)
-                    │   │
-                    │   └──▶ storage/   JSON 읽기·쓰기, 손상 파일 복구
-                    ▼
-                 logic/        계산만 한다 (BMI, 추천, 칼로리, 공백·연속 일수, 난이도 조정)
-                    ▲
-                 models.py     데이터 모양(dataclass)
+ (PC·휴대폰·          │   │
+  APK WebView)       │   └──▶ context.py ──▶ storage/   계정 저장소(SQLite 또는 MongoDB), 운동 데이터
+                     ▼
+                  logic/        계산만 한다 (추천, BMI, 칼로리, 연속·공백, 퀘스트, 보스, 대결, 리그, 코치 …)
+                     ▲
+                  models.py     데이터 모양(dataclass)
 ```
 
 **지켜야 할 규칙 3개**
 
-1. `logic/`의 파일은 `flask`, `open()`, `datetime.now()`를 쓰지 않는다. 필요한 값(오늘 날짜, 운동 목록, 기록)은 전부 인자로 받는다.
-2. `routes/`의 함수는 20줄 안팎으로 유지한다. 계산이 들어가기 시작하면 `logic/`으로 옮긴다.
-3. 파일을 읽고 쓰는 코드는 `storage/`에만 있다.
+- `logic/`의 파일은 `flask`, `open()`, `datetime.now()`를 쓰지 않는다. 필요한 값(오늘 날짜, 운동 목록, 기록)은 전부 인자로 받는다.
+- `routes/`의 함수는 짧게 유지한다. 계산이 들어가기 시작하면 `logic/`으로 옮긴다.
+- 저장하고 읽는 코드는 `storage/`에만 있다. routes는 `context.py`의 함수(`ctx.account_store()`, `ctx.records()` 등)로만 저장소를 만난다.
 
 이렇게 하면 "추천 규칙은 `logic/recommend.py`의 `build_routine()`"처럼 기능 하나가 파일 하나, 함수 하나로 대응한다.
 
@@ -53,52 +61,47 @@
 ## 3. 폴더 구조와 담당
 
 ```
-homefit-mate/
-├─ pyproject.toml           의존성 (flask, 개발용 pytest)
-├─ app.py                   실행 진입점: uv run app.py
+HomeFitMade/
+├─ pyproject.toml           의존성 (flask, cryptography, pymongo, tzdata / 개발용 pytest, mongomock)
+├─ app.py                   실행 진입점: uv run app.py (.env 읽기 → create_app)
 ├─ homefit/
-│  ├─ __init__.py           create_app(): 설정, 블루프린트 등록, 시작 시 데이터 검사
-│  ├─ config.py             경로, 업로드 제한(50MB), 기본값 상수
-│  ├─ models.py             Exercise, User, RoutineItem, Routine, Record (dataclass)
-│  ├─ logic/                ★ 핵심 로직 (순수 함수)
-│  │  ├─ body.py            bmi(), bmi_category()                      A-3
-│  │  ├─ recommend.py       build_routine(), estimate_minutes()        C-1~C-5, C-7
-│  │  ├─ calorie.py         kcal_for_items()                            E-4
-│  │  ├─ streak.py          gap_days(), streak_days(), gap_stage()      E-2, E-3, F-1
-│  │  ├─ adjust.py          next_multiplier()                           H-1~H-3
-│  │  └─ util.py            round_half_up()  (반올림 함정, 14장 참고)
+│  ├─ __init__.py           create_app(): 설정, 운동 데이터 검사, 보안, 블루프린트 등록
+│  ├─ config.py             경로·상수, 환경변수 → Flask 설정
+│  ├─ clock.py              한국 날짜(Asia/Seoul)
+│  ├─ context.py            routes가 함께 쓰는 짧은 함수(계정 저장소, 기록, 운동 목록, 영상 경로, 보호권)
+│  ├─ security.py           보안 헤더(CSP·HSTS), 프록시, 헬스 체크
+│  ├─ views.py              화면 표시 도우미(날짜 글자, 숫자 모양, Jinja 전역)
+│  ├─ mobile.py             안드로이드 앱 안에서 Flask를 띄우는 진입점
+│  ├─ push.py               핏이 알림: 구독 저장(PushStore), 알림 문구, /push/* 주소 (5-7)
+│  ├─ models.py             Exercise, RoutineItem, Routine (dataclass)
+│  ├─ validate.py           exercises.json 검사                            B-2, B-3
+│  ├─ logic/                ★ 핵심 로직 (순수 함수, 5장)
 │  ├─ storage/
-│  │  ├─ jsonfile.py        load_json(), save_json() 원자적 저장, 손상 복구   NFR-3
-│  │  └─ repos.py           ExerciseRepo, UserRepo, RecordRepo
-│  ├─ validate.py           exercises.json 검사 (check_data.py 규칙 재사용)   B-2, B-3
-│  └─ routes/
-│     ├─ home.py            /                                          S2
-│     ├─ setup.py           /setup                                     S1
-│     ├─ routine.py         /routine                                   S3
-│     ├─ workout.py         /workout, /rest, /complete                 S4, S5
-│     ├─ records.py         /records                                   S6
-│     └─ admin.py           /admin/videos                              S7
-├─ templates/               base.html, macros.html, 화면별 html
+│  │  ├─ accounts.py        SQLite 계정 저장소(AccountStore), 암호화
+│  │  ├─ mongo_accounts.py  MongoDB 계정 저장소(MongoAccountStore), 같은 함수 이름
+│  │  ├─ jsonfile.py        JSON 원자적 저장, 손상 복구                     NFR-3
+│  │  └─ repos.py           ExerciseRepo(운동 데이터)
+│  └─ routes/               화면 전환 (7장)
+├─ templates/               base.html, 화면별 html, boss_art/(보스 그림)
 ├─ static/
 │  ├─ css/tokens.css        디자인 토큰 (8장)
-│  ├─ css/app.css
-│  ├─ js/timer.js           운동·휴식 카운트다운                         D-5
-│  ├─ img/bear/             곰 SVG 5종 (캔버스 Bear 컴포넌트에서 추출)
-│  └─ videos/               시범 영상 {exercise_id}.mp4                 G-2
-├─ data/
-│  ├─ exercises.json        homefit_data에서 복사 (Git 관리)
-│  ├─ user.json             실행 중 생성 (.gitignore)
-│  ├─ records.json          실행 중 생성 (.gitignore)
-│  └─ secret_key            세션용 키, 첫 실행 때 생성 (.gitignore)
-├─ tools/check_data.py      데이터 검사 (validate.py를 호출)
-└─ tests/                   pytest (11장)
+│  ├─ js/                   timer.js, page.js, push.js(알림 켜기), pose/(자세 분석), battle/, raid/, demo/(3D 동작 그림), sw.js
+│  ├─ img/                  핏이 4종(곰·토끼·강아지·고양이, 동물마다 11단계 그림 level0~10), 보스, 랭크 표식, 운동 그림
+│  ├─ icons/                홈 화면 앱 아이콘(반짝이는 핏이)
+│  └─ videos/               시범 영상 {exercise_id}.mp4 26개 (9장)
+├─ data/                    exercises.json(Git) / accounts.sqlite3, push.sqlite3, account_data.key, vapid_private.pem, secret_key(실행 중 생성, Git 제외)
+├─ android/                 안드로이드 앱 프로젝트 (docs/android.md)
+├─ tests/                   pytest, tests/js/(node 테스트)
+└─ .github/workflows/push.yml  15분마다 배포 서버의 /push/tick 호출
 ```
 
-| 담당 (기획서 역할 분담) | 파일 |
-|---|---|
-| 고의찬 (운동 데이터, 관리자, 타이머) | `data/exercises.json`, `validate.py`, `tools/check_data.py`, `routes/admin.py`, `static/js/timer.js`, `templates/admin.html`, `workout.html`의 타이머 부분 |
-| 강군호 (추천, BMI·칼로리, 기록·공백 일수, 난이도 조정) | `logic/` 전체, `storage/`, `models.py`, `tests/test_logic_*.py` |
-| 장선민 (Flask 구조, 화면, 공백 테마·마스코트) | `app.py`, `homefit/__init__.py`, `routes/`의 화면 전환, `templates/`, `static/css/`, `static/img/bear/` |
+| 담당 | 맡은 부분 | 주요 파일 |
+|---|---|---|
+| 고의찬 | 앱 뼈대, 루틴 추천·BMI·칼로리·연속 일수·난이도 조정, 운동·휴식·완료·기록 화면, 운동 데이터, 관리자, 실시간 대결·리그·자세 분석 내기, 핏이 고르기, 보호권·보스 전리품, MongoDB 저장소, 보안, PWA, 안드로이드 앱 | `logic/body·recommend·calorie·streak·adjust·mascot·battle·challenge·league.py`, `routes/home·setup·routine·workout·records·admin·pose·battle·league·pwa.py`, `storage/mongo_accounts.py`, `security.py`, `mobile.py`, `android/` |
+| 강군호 | 회원가입·암호화 계정(v2), 퀘스트·레벨·상점, 맞춤 코치, 카메라 능력 평가·카메라 연구소(고스트), 주간 보스 레이드·라이브 레이드 | `logic/game·motivation·personalize·preferences·adaptive·assessment·camera_coach·boss·live_raid.py`, `routes/account·game·coach·camera_coach·boss.py`, `storage/accounts.py` |
+| 장선민 | 인터넷 배포(PythonAnywhere), 3D 마네킹 시범 영상 26개(자동 반복 재생), 핏이 알림(웹 푸시), 핏이 11단계, 홈 화면 앱 아이콘, 로그인 1년 유지 | `push.py`, `static/js/push.js`, `.github/workflows/push.yml`, `logic/streak.py`의 `bear_level()`, `static/css/bear-levels.css`, `design/scripts/make_mascot_levels.py`, `pythonanywhere_wsgi.py`, `docs/DEPLOY.md`, `static/videos/*.mp4` |
+
+담당은 Git 기록(처음 만든 사람) 기준이다. 여러 사람이 함께 고친 파일은 처음 만든 사람으로 적고, 한 파일 안에 다른 사람이 더한 함수는 함수 이름으로 따로 적었다(예: `streak.py`의 `bear_level()`은 장선민).
 
 ---
 
@@ -119,50 +122,55 @@ homefit-mate/
 | `joint_load` | 낮음/보통/높음 | BMI 25 이상 제외 규칙 |
 | `alternative` | `push_up` | `높음` 운동의 대체 운동 id |
 | `met` | 3.8 | 칼로리 |
-| `description`, `cautions` | | 운동 화면 |
+| `description`, `cautions` | | 운동 화면, 도감 |
 | `video` | `static/videos/push_up.mp4` | 참고용. 실제 존재 여부는 파일로 확인(9장) |
 | `met_source`, `sources` | | 출처 추적. 앱에서는 쓰지 않음 |
 
-현재 데이터: 26개(상체 7, 하체 10, 코어 9). `높음` 3개(clap_push_up → push_up, jump_squat → bodyweight_squat, split_squat_jump → reverse_lunge). 2026-11-23 재검증 때 추가 기준(SOURCES.md 4장)을 통과한 6개를 더했고, 검증 결과는 `research/data_verification.md`에 있다. 이전 20개 버전은 `exercises_v1.json`.
+현재 데이터: 26개(상체 7, 하체 10, 코어 9). `높음` 3개(clap_push_up → push_up, jump_squat → bodyweight_squat, split_squat_jump → reverse_lunge). 검증 결과는 `research/data_verification.md`에 있다. 이전 20개 버전은 `exercises_v1.json`.
 
-### 4-2. `user.json`
+### 4-2. 계정 저장소 (SQLite `data/accounts.sqlite3`)
+
+| 테이블 | 담는 것 | 암호화 |
+|---|---|---|
+| `accounts` | 아이디, scrypt 비밀번호 해시, 관리자 여부, 가입일 | – |
+| `profiles` | 키·몸무게·난이도·배율·핏이·주간 목표 | ✅ |
+| `workouts` | 운동 기록(4-3 모양) | ✅ |
+| `purchases`, `equipment` | 상점에서 산 아이템, 착용 중인 아이템 | – |
+| `streak_shields` | 연속 기록 보호권을 쓴 날짜와 가격 (v1.8.0) | – |
+| `habit_checks` | 오늘의 퀘스트 체크(식단·러닝 등) | – |
+| `challenges` | 푸시업·스쿼트 내기 | – |
+| `battles`, `battle_queue` | 실시간 대결과 대기열, 레이팅 | – |
+| `league_xp`, `league_members` | 주간 리그 경험치와 조 편성 | – |
+| `login_limits`, `auth_sessions` | 로그인 시도 제한, 로그인 세션 | – |
+| `meta` | 암호화 키 지문 등 | – |
+
+- 암호화 키는 `data/account_data.key`(로컬) 또는 환경변수 `DATA_KEY`(배포). 다른 키로 켜지면 데이터를 망가뜨리지 않도록 시작을 멈춘다.
+- `MONGODB_URI`가 있으면 같은 내용을 MongoDB 컬렉션에 둔다(`storage/mongo_accounts.py`). routes는 어느 쪽인지 모른다.
+- 코인은 따로 저장하지 않고 **매번 계산한다**: 퀘스트로 번 코인 − 산 아이템 − 쓴 보호권 ± 내기 결과. 그래서 숫자가 어긋날 일이 없다.
+
+### 4-3. 운동 기록 한 건의 모양
 
 ```json
 {
-  "height_cm": 175,
-  "weight_kg": 70,
+  "id": "…",
+  "date": "2026-11-21",
+  "started_at": "2026-11-21T19:02:11",
+  "completed": true,
   "level": "중급",
-  "rep_multiplier": 1.0,
-  "updated": "2026-11-23"
+  "items": [
+    {"id": "push_up", "unit": "회", "reps": 17, "sets_planned": 3, "sets_done": 3, "skipped": false}
+  ],
+  "minutes": 23.4,
+  "calories": 49,
+  "feedback": "적당해요"
 }
-```
-
-- BMI는 저장하지 않고 매번 계산한다(키·몸무게가 바뀌면 자동 반영).
-- 파일이 없으면 "처음 사용자"로 보고 `/setup`으로 보낸다(A-4).
-
-### 4-3. `records.json` (기록 목록)
-
-```json
-[
-  {
-    "date": "2026-11-21",
-    "started_at": "2026-11-21T19:02:11",
-    "completed": true,
-    "level": "중급",
-    "items": [
-      {"id": "push_up", "unit": "회", "reps": 17, "sets_planned": 3, "sets_done": 3, "skipped": false}
-    ],
-    "minutes": 23.4,
-    "calories": 49,
-    "feedback": "적당해요"
-  }
-]
 ```
 
 - `completed`: 완료 화면까지 갔으면 `true`(중간에 건너뛴 운동이 있어도), [그만하기]를 누르면 `false`.
 - `minutes`, `calories`: 실제 수행한 세트로 다시 계산한 값.
-- `feedback`: 선택 기능(I-3). 없으면 `null`.
+- `feedback`: 완료 화면의 체감(I-3). 운동별 체감은 `items[].effort`.
 - 하루에 기록이 여러 건이어도 된다. 연속·공백 계산은 **완료한 날짜의 집합**으로 한다.
+- 보스 레이드 중에 한 운동은 `boss_live`가 붙는다.
 
 ### 4-4. 진행 중 운동 상태 (Flask `session`)
 
@@ -181,14 +189,14 @@ session["workout"] = {
 
 ### 4-5. 날짜 규칙
 
-- 날짜는 `YYYY-MM-DD` 문자열, 실행 PC의 로컬 날짜(`date.today()`)를 쓴다.
-- `date.today()`는 **routes에서만** 호출하고, logic에는 `today` 인자로 넘긴다. 그래야 "14일 쉰 상태" 같은 테스트를 날짜 조작 없이 할 수 있다.
+- 날짜는 `YYYY-MM-DD` 문자열이고, **한국 날짜**(`homefit/clock.py`, Asia/Seoul)를 쓴다. 배포 서버 시계가 UTC여도 날짜가 밀리지 않는다.
+- `clock.today()`는 **routes에서만** 호출하고, logic에는 `today` 인자로 넘긴다. 그래야 "14일 쉰 상태" 같은 테스트를 날짜 조작 없이 할 수 있다.
 
 ---
 
 ## 5. 핵심 로직 설계
 
-모든 함수는 순수 함수다. 숫자 기준은 `SOURCES.md` 2장 규칙에서 가져왔다.
+모든 함수는 순수 함수다. 숫자 기준은 `SOURCES.md` 2장 규칙에서 가져왔다. 5-1~5-5는 처음 설계(v0.1) 그대로 구현되어 있고, 5-6에 그 뒤에 더한 로직을 모았다.
 
 ### 5-1. `logic/body.py` — BMI (A-3)
 
@@ -266,9 +274,11 @@ cands.sort(key=lambda e: (
 
 **⑧ 부위 선택 모드** (C-7, `part="하체"`)
 - 그 부위 후보만 쓰고, 개수는 `min(난이도별 합계, 후보 수)`.
-- 예: 초급 + 하체는 후보가 2개뿐이라 2개짜리 루틴이 된다. 화면에 "초급 하체 운동이 2개라 짧은 루틴이에요"라고 알려 준다(15장 열린 결정).
+- 예: 초급 + 하체는 후보가 2개뿐이라 2개짜리 루틴이 된다. 화면에 짧은 루틴인 이유를 알려 준다.
 
-**검증 결과**: 위 ①~⑤, ⑦ 규칙을 그대로 구현해 `routines.json` 15개(BMI 5구간 × 난이도 3)와 비교했더니 **운동 목록, 횟수·세트·휴식, 예상 시간, kg당 칼로리가 15개 모두 일치**했다. 대표 BMI는 17.5 / 21 / 24 / 27.5 / 32를 썼다. 운동을 26개로 늘린 뒤 다시 만든 `routines.json`에도 15/15 일치한다(초급 루틴 5개는 코어가 dead_bug에서 MET가 더 높은 prone_arm_leg_raise로 바뀌었다. 정렬 규칙 ③의 결과다).
+**검증 결과**: 위 ①~⑤, ⑦ 규칙으로 `routines.json` 15개(BMI 5구간 × 난이도 3)와 비교하면 **운동 목록, 횟수·세트·휴식, 예상 시간, kg당 칼로리가 15개 모두 일치**한다. 대표 BMI는 17.5 / 21 / 24 / 27.5 / 32를 쓴다.
+
+로그인한 사용자에게는 이 기본 추천 위에 선호도(`preferences.py`)와 맞춤 조정(`personalize.py`, 강군호)이 덧붙는다. 기본 규칙은 바뀌지 않는다.
 
 ### 5-3. `logic/calorie.py` — 칼로리 (E-4)
 
@@ -285,14 +295,16 @@ def kcal_for_items(items, exercises_by_id, weight_kg) -> float:
 
 ```python
 def completed_dates(records) -> set[date]: ...
-def gap_days(records, today: date) -> int: ...       # 기록 없으면 0
-def streak_days(records, today: date) -> int: ...
-def gap_stage(gap: int) -> str: ...                   # "g0" | "g1" | "g2" | "g3"
+def gap_days(records, today: date, shields=()) -> int: ...       # 기록 없으면 0
+def streak_days(records, today: date, shields=()) -> int: ...
+def gap_stage(gap: int) -> str: ...                               # "g0" | "g1" | "g2" | "g3"
+def week_marks(records, today, shields=()) / month_marks(...)    # 달력 칸 표시
 ```
 
 - `gap_days` = 오늘 − 마지막으로 완료한 날짜. 완료 기록이 없으면 0(첫 사용자는 기본 화면, E-3).
 - `streak_days`: 오늘 완료했으면 오늘부터, 아니면 어제부터 거꾸로 이어진 완료 날짜 수. 어제도 비어 있으면 0.
-- `gap_stage`: 0~2일 → g0, 3~6일 → g1, 7~13일 → g2, 14일 이상 → g3.
+- `gap_stage`: 0~2일 → g0, 3~6일 → g1, 7~13일 → g2, 14일 이상 → g3. 화면 색(g3이면 흑백)과 탭 아이콘 표정이 이 단계를 따른다. 홈의 핏이 그림은 더 잘게 나눈 11단계(5-7)를, 앱 아이콘 숫자는 쉰 날짜 그대로를 쓴다.
+- **보호권(v1.8.0)**: `shields`에 든 날은 연속 기록을 끊지 않고 이어 준다. 운동한 날로 세지는 않는다(연속 일수가 늘지 않음). 달력에는 `shield` 표시가 붙는다. 표시 이름은 `MARK_LABEL`에 모았다.
 
 | 테스트 예 (오늘 11-21) | 완료 날짜 | gap | streak | stage |
 |---|---|---|---|---|
@@ -309,61 +321,104 @@ def next_multiplier(records, current: float) -> tuple[float, str | None]:
     # 반환: (새 배율, 화면에 보여 줄 이유 또는 None)
 ```
 
-| 조건 (가장 최근 기록 기준) | 결과 | 근거 |
+| 조건 (지금 배율로 한 기록 중 최근 기준) | 결과 | 근거 |
 |---|---|---|
 | 최근 2건이 모두 `completed` | ×1.1 | ACSM 2009: 2회 연속 목표 초과 시 2–10% 증가 |
 | 최근 3건 중 2건 이상 중단 | ×0.9 | 기능명세서 H-2 |
 | 그 외 | 유지 | |
 
-- 범위는 0.7~1.3으로 묶는다. 1.3 상한은 팀 판단이다(15장).
+- 범위는 0.7~1.3으로 묶는다(1.3 상한은 팀 판단).
 - 조정은 **기록이 저장될 때 한 번만** 실행한다. 홈 화면을 열 때마다 계산하면 배율이 계속 올라간다.
-- 같은 날 두 번 완료해도 기록 2건으로 센다(단순하게). 막고 싶으면 날짜별 1건으로 묶는다(15장).
-- 체감 피드백(I-3)을 쓴다면: "힘들었어요"는 완료여도 증가를 막고, "쉬웠어요" 2번은 증가 조건과 같게 본다.
+
+### 5-6. 그 뒤에 더한 로직 (v2 ~ v1.9.0)
+
+| 파일 | 하는 일 | 대표 함수 | 담당 |
+|---|---|---|---|
+| `game.py` | 오늘의 퀘스트, 경험치·레벨(200XP마다 1레벨), 상점 구매 가능 여부, 보호권 규칙, 화면용 요약 | `quest_state()`, `level_of()`, `buy_error()`, `shield_error()`, `shield_offer()`, `game_view()` | 강군호·고의찬 |
+| `boss.py` | 주간 보스 레이드. 이번 주 기록으로 보스 체력을 깎고, 쓰러뜨린 보스 목록을 냄(보스 전리품 잠금 해제에 씀) | `raid_state()`, `boss_for()` | 강군호 |
+| `live_raid.py` | 라이브 레이드 한 세트의 피해 미리보기·검증 | `preview()`, `validate_set()` | 강군호 |
+| `adaptive.py` | 맞춤 코치: 체성분 추세, 주간 계획, 보고서 | `weekly_plan()`, `report()` | 강군호 |
+| `assessment.py` | 카메라 능력 평가 3종으로 시작 난이도 추천 | `summarize()`, `effective_level()` | 강군호 |
+| `camera_coach.py` | 카메라 기록 비교(고스트), 운동량 상한 | `comparison()`, `dose_cap()` | 강군호 |
+| `personalize.py`, `preferences.py` | 사용자 선택에 따른 루틴 조정, 선호도 순위 | `personalized_routine()`, `rank_score()` | 강군호 |
+| `motivation.py` | 주간 목표와 오늘의 문구 | `motivation()` | 강군호 |
+| `mascot.py` | 핏이 동물 고르기, 성장 단계 그림, 탭 아이콘 / 11단계 그림 경로 | `pick()`, `body_stage()`, `favicon()` / `level_image()`, `level_png()` | 고의찬 / 장선민 |
+| `streak.py`(추가분) | 핏이 11단계, 다음 단계까지 남은 날 | `bear_level()`, `days_to_next_level()`, `BEAR_TEXT` | 장선민 |
+| `battle.py` | 실시간 대결 진행 단계, 승패, Elo 레이팅, 종합 랭크 | `outcome()`, `rating_change()`, `overall_score()` | 고의찬 |
+| `challenge.py` | 푸시업·스쿼트 내기(코인), 말이 안 되는 기록 거르기 | `outcome()`, `plausible()`, `coin_delta()` | 고의찬 |
+| `league.py` | 주간 리그 경험치, 조 순위, 승급·강등 | `standings()`, `settle()`, `tier_info()` | 고의찬 |
+
+**보호권 규칙** (`game.shield_error`, 코인은 저장소의 `use_shield()`에서 확인, v1.8.0)
+
+| 조건 | 결과 |
+|---|---|
+| 오늘이나 어제가 아님 | 쓸 수 없음 |
+| 그날 이미 운동함 | 쓸 수 없음 |
+| 그날 이미 보호권을 씀 | 쓸 수 없음 |
+| 이번 주(월~일)에 이미 씀 | 다음 주 월요일까지 기다림 |
+| 코인 50 미만 | 쓸 수 없음 |
+
+**상점 구매 확인 순서** (`game.buy_error`): 있는 상품인가 → 이미 샀나 → 레벨이 되나 → (보스 전리품이면) 그 보스를 쓰러뜨렸나 → 코인이 되나.
+
+### 5-7. 핏이 11단계와 핏이 알림 (장선민)
+
+```python
+BEAR_THRESHOLDS = (1, 2, 4, 8, 16, 32, 64, 128, 256, 512)   # 쉰 날짜(등비수열)
+def bear_level(gap: int) -> int: ...            # 0(1일 미만) ~ 10(512일 이상)
+def days_to_next_level(gap: int) -> int | None: ...   # 마지막 단계면 None
+def message_for(records, today) -> dict | None: ...   # push.py: 오늘 운동했으면 None
+```
+
+| 쉰 날짜 | 0 | 1 | 2~3 | 4~7 | 8~15 | 16~31 | 32~63 | 64~127 | 128~255 | 256~511 | 512+ |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 단계 | 0 신남 | 1 기다림 | 2 시무룩 | 3 눈물 | 4 엉엉 | 5 화남 | 6 늘어짐 | 7 먼지 | 8 짐 쌈 | 9 떠남 | 10 쪽지 |
+
+- 홈의 핏이 그림과 말풍선 카드(`bear-talk`)가 이 단계를 따른다. 그림은 `static/img/mascot/<동물>/level0~10.webp`, 알림용 큰 그림은 `png/level0~10.png`.
+- 화면 색(흑백으로 바래는 g0~g3, 5-4)과 핏이 단계는 따로 계산한다. 둘 다 같은 `gap_days()` 값을 쓴다.
+- 알림 흐름: `/account`에서 알림 켜기 → 브라우저 구독을 `/push/subscribe`로 저장(`data/push.sqlite3`) → GitHub Actions가 15분마다 `/push/tick` → 받을 시각이 지났고 오늘 아직 안 보낸 구독(`PushStore.due()`) 중 오늘 운동하지 않은 사람에게 단계 문구를 보냄 → 하루에 한 번만.
+- 홈 화면 앱 아이콘의 빨간 숫자는 쉰 날짜다(`page.js`가 `data-badge`로, 알림을 받을 때는 `sw.js`가 맞춤).
+- 실제 전송에는 `pywebpush`가 필요하다(배포 서버의 `requirements.txt`에만 있음). 없으면 알림만 꺼지고 앱은 그대로 돈다. 테스트는 `PUSH_SENDER` 설정으로 가짜 전송 함수를 넣는다.
 
 ---
 
 ## 6. 저장소 (storage)
+
+- `AccountStore`(SQLite)와 `MongoAccountStore`(MongoDB)는 **같은 함수 이름**을 가진다: `register()`, `authenticate()`, `user_repo()`·`record_repo()`(계정별 프로필·기록), `inventory()`, `game()`, `buy()`, `equip()`, `shields()`, `use_shield()`, `check_habit()`, `battle_*()`, `league()`, `export()`, `delete()` 등. 새 기능을 넣을 때는 두 파일을 함께 고치고, `mongomock`으로 같은 결과가 나오는지 테스트한다.
+- 로그인한 사용자의 저장소는 `context.account_store()`로 얻는다. 로그인 안 했거나 저장소가 없으면 `None`.
+- `jsonfile.py`의 원자적 저장은 운동 데이터 읽기와 예전 1인용 모드(테스트)에 남아 있다.
 
 ```python
 def save_json(path: Path, data) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, path)          # 같은 디스크 안에서는 한 번에 바뀐다(중간에 꺼져도 반쪽 파일 없음)
-
-def load_json(path: Path, default):
-    if not path.exists():
-        return default
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        backup = path.with_name(f"{path.stem}.broken-{datetime.now():%Y%m%d-%H%M%S}{path.suffix}")
-        path.rename(backup)        # 손상된 파일은 지우지 않고 옮겨 둔다
-        return default             # 화면에 "기록 파일이 손상돼 새로 시작했어요" 안내
 ```
 
-- 쓰기는 모듈 수준 `threading.Lock()`으로 감싼다(Flask 개발 서버는 요청을 스레드로 처리한다).
-- `RecordRepo.append(record)`는 "읽기 → 추가 → 원자적 저장"을 한 잠금 안에서 한다.
-- `ExerciseRepo`는 시작할 때 한 번 읽고 메모리에 둔다(`by_id` 딕셔너리 포함). 관리자 화면에서 영상을 올려도 이 파일은 바뀌지 않는다.
+- `ExerciseRepo`는 시작할 때 한 번 읽고 메모리에 둔다(`by_id` 딕셔너리 포함).
 
 ---
 
 ## 7. 라우트와 화면 흐름
 
-| 메서드 | 경로 | 화면 | 하는 일 | 쓰는 로직 |
-|---|---|---|---|---|
-| GET | `/` | S2 홈 | user 없으면 `/setup`으로. 공백 단계·연속 일수·오늘 루틴 미리보기 | streak, recommend |
-| GET·POST | `/setup` | S1 | 입력 검증 → user.json 저장 → `/` | body |
-| GET | `/routine?part=전신` | S3 | 루틴 생성, 대체·조정 이유 표시 | recommend |
-| POST | `/workout/start` | – | 루틴을 session에 저장 → `/workout` | |
-| GET | `/workout` | S4 | 현재 운동·세트 표시. 영상 없으면 "영상 준비 중" | |
-| POST | `/workout/set-done` | – | 세트 +1. 남았으면 `/rest`, 운동 끝이면 다음 운동, 루틴 끝이면 기록 저장 → `/complete` | calorie, adjust |
-| GET | `/rest` | S4 휴식 | 휴식 타이머, 다음 운동 | |
-| POST | `/workout/skip` | – | 현재 운동 건너뛰기 | |
-| POST | `/workout/stop` | – | `completed=false`로 기록 저장 → `/` | adjust |
-| GET | `/complete` | S5 | 방금 저장한 기록 표시 | |
-| POST | `/complete/feedback` | – | 체감 저장(선택, I-3) → `/` | |
-| GET | `/records?month=2026-11` | S6 | 달력, 목록, 부위별 합계 | streak |
-| GET·POST | `/admin/videos` | S7 | 등록 현황, 업로드 | |
+| 블루프린트 | 주소 | 하는 일 |
+|---|---|---|
+| `account` | `/signup`, `/login`, `/logout`, `/account`, `/account/export`, `/account/delete`, `/privacy` | 회원가입·로그인, 내 데이터 내보내기, 탈퇴 |
+| `setup` | `/setup` | 키·몸무게·난이도·핏이·주간 목표 입력 (S1) |
+| `home` | `/` | 공백 단계, 연속 일수, 주간 달력, 오늘 루틴 미리보기, 퀘스트, 보호권 카드 (S2) |
+| `routine` | `/routine`, `/exercises`, `/exercises/<id>`, `/exercises/preference` | 오늘 루틴(S3), 운동 도감, 선호도 |
+| `workout` | `/workout/start`, `/workout`, `/workout/set-done`, `/workout/skip`, `/workout/stop`, `/rest`, `/complete`, `/complete/feedback`, `/complete/item-feedback` | 운동·휴식(S4), 완료(S5), 체감 |
+| `records` | `/records?month=…&day=…` | 기록 달력, 날짜별 운동 기록, 부위별 도넛 (S6) |
+| `game` | `/shop`, `/shop/buy`, `/shop/equip`, `/shield`, `/quest/check` | 핏이 꾸미기, 보스 전리품, 보호권, 퀘스트 체크 |
+| `coach` | `/coach` | 맞춤 코치 |
+| `camera_coach` | `/assessment`, `/camera-coach`, `/camera-coach/start/<운동>`, `/camera-coach/result` | 카메라 능력 평가, 카메라 연구소(고스트) |
+| `boss` | `/boss`, `/boss/result` | 주간 보스 레이드 |
+| `pose` | `/pose`, `/pose/result`, `/challenges`, `/c/<code>` | 자세 분석 카운터, 내기 |
+| `battle` | `/battle`, `/battle/queue`, `/battle/<id>`, `/battle/<id>/sync`, `/ranking` | 실시간 랜덤 대결, 랭킹 |
+| `league` | `/league` | 주간 리그 |
+| `admin` | `/admin/videos`, `/videos/<id>.mp4` | 시범 영상 관리 (S7) |
+| `pwa` | `/manifest.webmanifest`, `/sw.js` | 홈 화면 설치 |
+| `push` | `/push/key`, `/push/subscribe`, `/push/hour`, `/push/unsubscribe`, `/push/test`, `/push/tick` | 핏이 알림 켜기·끄기·시각 바꾸기·시험 발송, 예약 발송(tick은 로그인 없이 열림) |
+| `healthz` | `/healthz` | 배포 서버 상태 확인 |
 
 **운동 진행 상태 전이** (기능명세서 3장 표와 같다)
 
@@ -374,17 +429,18 @@ def load_json(path: Path, default):
                        └─stop──▶ 기록 저장(completed=false) ──▶ /
 ```
 
-- 모든 POST는 처리 후 **리다이렉트**한다(새로고침으로 세트가 두 번 올라가는 것 방지, PRG 패턴).
+- 모든 POST는 처리 후 **리다이렉트**한다(새로고침으로 세트가 두 번 올라가는 것 방지, PRG 패턴). 모든 폼에 CSRF 토큰이 있다.
 - 기록 저장은 `/complete`를 여는 GET이 아니라 **마지막 `set-done` POST에서 한 번만** 한다. 저장 후 `session["workout"]`을 지우고 `session["last_record_id"]`만 남긴다.
 - 시간형 운동(플랭크 등)은 `timer.js`가 0초가 되면 `set-done` 폼을 자동 제출한다(D-5).
+- 기록 달력(v1.8.1): 오늘까지의 날짜 칸은 `/records?day=YYYY-MM-DD#cal` 링크다. 날짜를 고르지 않으면 그달의 마지막 운동한 날을 보여 준다.
 
 ---
 
 ## 8. 화면 구현 (템플릿, 디자인 토큰)
 
-- `base.html`: 공통 `<head>`, 하단 탭, 의학 안내 문구(SR-1). `<body class="stage-{{ stage }}">`로 공백 단계를 넘긴다.
-- `macros.html`: 캔버스의 부품을 Jinja 매크로로 만든다. `card()`, `button(kind="primary")`, `segmented(options, selected)`, `chip(text, tone)`, `bear(mood)`, `exercise_row(item)`.
-- 곰은 캔버스 `Bear` 컴포넌트의 SVG 5종을 `static/img/bear/{mood}.svg`로 저장해 `<img>`로 쓴다(인라인 SVG를 복사하면 끝).
+- `base.html`: 공통 머리말, 하단 탭, 의학 안내 문구(SR-1). `<body class="stage-{{ stage }}">`로 공백 단계를 넘긴다.
+- 인라인 스크립트는 쓰지 않는다(CSP). 화면별 스크립트는 `static/js/`에 둔다.
+- 핏이는 곰·토끼·강아지·고양이 4종이고, 기분(공백 단계)과 성장 단계에 따라 그림이 바뀐다. 보스는 `templates/boss_art/`의 SVG다.
 - 공백 단계 테마(F-3)는 CSS만으로 처리한다.
 
 ```css
@@ -401,37 +457,28 @@ def load_json(path: Path, default):
   --mint-soft: #D8F7EE;   /* 연한 민트 칩 (파생색) */
   --clay: #D1A08A;        /* 클레이: 상체 표시, 장식 */
   --danger: #B42318;
-  --radius-card: 24px; --radius-btn: 16px; --radius-sheet: 32px;
-  --shadow-card: 0 1px 2px rgba(17,17,17,.04), 0 8px 24px rgba(17,17,17,.07);
-  --shadow-cta: 0 10px 22px rgba(50,178,145,.35);
-  --font: 'Inter', 'Noto Sans KR', sans-serif;
 }
 body.stage-g1 .app { filter: saturate(.55); }
 body.stage-g3 .app { filter: grayscale(1); }
 ```
 
-- **흰 글자를 민트·틸 위에 쓰지 않는다**(대비 2.6). 이 규칙은 디자인 시스템 v0.6과 `color-palettes` 스킬에 같은 내용이 있다.
-- 폰트는 Google Fonts에서 Inter + Noto Sans KR을 불러온다. Pretendard와 같은 구성이다.
+- **흰 글자를 민트·틸 위에 쓰지 않는다**(대비 2.6).
 
 ---
 
-## 9. 시범 영상 업로드 (G-1~G-3)
+## 9. 시범 영상 (G-1~G-3)
+
+- 영상 경로는 **규칙(`static/videos/{id}.mp4`)으로 계산**하고, 있는지는 파일로 확인한다(`context.video_path()`, `video_url()`). `exercises.json`은 고치지 않는다.
+- 지금 들어 있는 영상: 장선민이 만든 **3D 마네킹 시범 영상 26개**(854×480, 4초). Git에 함께 올라가 있어서 배포·APK에도 그대로 들어간다.
+- 운동 화면·운동 도감·보스 전투의 영상은 `autoplay muted loop playsinline`으로 소리 없이 자동 반복한다(휴대폰은 소리 없는 영상만 자동 재생을 허용).
+- 예전 막대 인형 도식 영상은 `static/videos/.homefit_samples.json`에 크기·해시가 적혀 있다. 파일이 그 값과 같을 때만 "도식 시연용 영상" 안내와 3D 동작 그림을 대신 보여 준다. 실제 영상으로 바꾸면 안내가 저절로 사라진다.
+- 관리자 화면(`/admin/videos`)에서 운동별 mp4를 바꿀 수 있다. 로컬에서는 127.0.0.1에서 만든 첫 계정이, 배포에서는 `ADMIN_USERNAMES`에 적은 아이디가 관리자다. 배포 서버에서는 업로드가 꺼져 있다.
 
 ```python
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024     # 넘으면 Flask가 413을 낸다
-
-@app.errorhandler(413)
-def too_large(e): ...   # flash("50MB 이하 파일만 올릴 수 있어요") → /admin/videos
-
-# 저장
-if exercise_id not in exercise_repo.by_id: abort(404)
-if not file.filename.lower().endswith(".mp4"): flash(...); return redirect(...)
+if not file.filename.lower().endswith(".mp4"): ...       # 확장자 + 파일 앞의 ftyp 시그니처 확인
 file.save(VIDEO_DIR / f"{exercise_id}.mp4")             # 파일 이름은 사용자 입력이 아니라 id로 정한다
 ```
-
-- 영상 경로는 **규칙(`static/videos/{id}.mp4`)으로 계산**하고, 있는지는 `Path.exists()`로 확인한다. 그러면 업로드 때 `exercises.json`을 다시 쓸 필요가 없다. 기능명세서 G-2의 "video 경로 갱신"을 이 방식으로 바꾸자는 제안이다(15장).
-- 확장자만으로는 부족하니, 파일 앞 12바이트에 `ftyp`가 있는지도 확인한다(mp4 시그니처). 표준 라이브러리만으로 된다.
-- 업로드한 사용자 파일 이름은 쓰지 않으므로 경로 조작(`../`) 문제가 생기지 않는다.
 
 ---
 
@@ -439,30 +486,40 @@ file.save(VIDEO_DIR / f"{exercise_id}.mp4")             # 파일 이름은 사�
 
 | 상황 | 동작 | 위치 |
 |---|---|---|
-| user.json 없음 | `/setup`으로 이동 | routes/home |
-| user.json·records.json 손상 | `.broken-날짜` 이름으로 옮기고 기본값으로 시작, 안내 문구 | storage/jsonfile |
+| 로그인 안 함 | `/login`으로 이동 | routes/account |
+| 프로필 없음(처음 가입) | `/setup`으로 이동 | routes/home |
 | exercises.json 손상·규칙 위반 | **서버 시작 시 중단**하고 무엇이 틀렸는지 출력 | validate.py (create_app) |
+| 다른 암호화 키로 시작 | 데이터를 망가뜨리지 않도록 시작 중단 | storage/accounts |
+| 배포 모드에 `SECRET_KEY` 없음 | 시작 중단, 안내 문서 경로 출력 | create_app |
 | 키·몸무게 숫자 아님, 범위 밖 | 저장하지 않고 폼에 오류 표시(키 100~250, 몸무게 20~300) | routes/setup |
-| 영상 파일 없음 | "영상 준비 중" + 동작 설명 | templates/workout |
+| 영상 파일 없음 | 3D 동작 그림 + 동작 설명 | templates/workout |
 | 업로드 형식·용량 오류 | 저장하지 않고 이유 표시 | routes/admin |
 | session에 운동 상태 없이 `/workout` 접근 | `/routine`으로 이동 | routes/workout |
-| 알 수 없는 오류 | 500 화면에 "홈으로" 버튼, 콘솔에 로그 | `errorhandler(500)` |
+| 코인 부족, 보스를 아직 안 쓰러뜨림, 보호권 조건 안 맞음 | 이유를 알려 주고 아무것도 바꾸지 않음 | logic/game |
+| 알림 보내기 실패, 만료된 구독(404·410) | 만료된 구독은 지우고, 다른 실패는 다음 tick에 다시 시도 | push.py |
+| `pywebpush` 없음(로컬 PC) | 알림 전송만 안 되고 나머지는 그대로 | push.py |
+| 서버에 연결 안 됨(휴대폰) | 서비스 워커가 "인터넷에 연결되어 있지 않아요" 화면 | static/js/sw.js |
+| 없는 주소 | 404 "페이지를 찾을 수 없어요" | create_app |
+| 알 수 없는 오류 | 500 "문제가 생겼어요" 화면, 서버 로그 | create_app |
 
 ---
 
 ## 11. 테스트
 
-실행: `uv run pytest` (pytest는 `dev` 의존성 그룹. uv가 기본으로 함께 설치한다)
+실행: `uv run pytest` (파이썬 284개), `node --test tests/js/*.mjs` (자바스크립트 144개)
 
 | 파일 | 확인할 것 |
 |---|---|
 | `test_logic_body.py` | 경계값 18.49 / 18.5 / 22.99 / 23 / 24.99 / 25 / 29.99 / 30 |
-| `test_logic_recommend.py` | `routines.json` 15개 정답과 일치(대표 BMI 사용), 대체 중복 방지, 부위 선택 모드, 배율 1.1 → 15회가 17회 |
-| `test_logic_calorie.py` | 중급 정상 kg당 0.705, 휴식 제외 |
-| `test_logic_streak.py` | 5-4의 표 5개 경우 |
-| `test_logic_adjust.py` | 2연속 완료 → 1.1, 3건 중 2건 중단 → 0.9, 하한 0.7·상한 1.3 |
-| `test_storage.py` | 손상 파일 백업 후 기본값, 원자적 저장(`tmp_path` 사용) |
-| `test_routes.py` | Flask `test_client`로 첫 실행 → /setup, 업로드 51MB → 413, .mov 거부 |
+| `test_logic_recommend.py` | `routines.json` 15개 정답과 일치, 대체 중복 방지, 부위 선택 모드, 배율 1.1 → 15회가 17회 |
+| `test_logic_calorie.py`, `test_logic_streak.py`, `test_logic_adjust.py` | 칼로리, 공백·연속 일수, 배율 조정 |
+| `test_coin_uses.py` | 보호권 규칙, 보스 전리품 잠금, 코인 계산, SQLite·MongoDB 같은 결과 (v1.8.0) |
+| `test_records_day.py` | 기록 달력 날짜 고르기, 쉰 날·보호권 날 안내 (v1.8.1) |
+| `test_mobile.py` | 안드로이드 진입점이 앱 폴더에 데이터를 저장하는지 |
+| `test_bear_levels.py`, `test_push.py`, `test_app_icon.py` | 핏이 11단계 경계값, 알림 구독·시각·하루 한 번 발송, 앱 아이콘 배지 = 쉰 날짜 |
+| `test_v190_cleanup.py` | MongoDB에서도 로그인 1년 유지, 알림 숫자에 보호권 반영·한국 날짜 기준, 403·400 오류 화면, 부위 글자색 대비 (v1.9.0) |
+| `test_v2_web.py`, `test_team_ui.py` 등 | 계정·상점·코치·카메라·보스 화면 흐름 |
+| `tests/js/*.mjs` | 자세 카운터, 고스트 비교, 라이브 레이드, 3D 동작 그림 |
 
 ```python
 # tests/test_logic_recommend.py 의 핵심
@@ -483,48 +540,41 @@ def test_matches_reference(fx, exercises):
 # pyproject.toml
 [project]
 name = "homefit-mate"
-version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["flask>=3.0"]
+dependencies = ["flask>=3.0", "cryptography>=42", "pymongo>=4.6", "tzdata>=2024.1",
+                "gunicorn>=22 ; sys_platform != 'win32'"]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["mongomock>=4.1", "pytest>=8"]
 ```
 
 ```python
 # app.py
-from homefit import create_app
+from homefit import config, create_app
 
+config.load_env_file()   # .env 파일이 있으면 환경 변수로 읽는다
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True, use_reloader=False)
+    app.run(host="127.0.0.1", port=5000, debug=False, use_reloader=False)
 ```
 
-- `uv run app.py`가 처음 실행될 때 uv가 가상환경과 Flask를 자동으로 설치한다. 다른 설치 단계는 없다.
-- `create_app()`이 하는 일: `data/` 폴더와 `secret_key` 만들기(없으면 `secrets.token_hex(32)`) → exercises.json 검사 → 블루프린트 등록.
-- `.gitignore`: `data/user.json`, `data/records.json`, `data/*.broken-*`, `data/secret_key`, `static/videos/*.mp4`(용량), `.venv/`.
+- `uv run app.py`가 처음 실행될 때 uv가 가상환경과 라이브러리를 자동으로 설치한다. 다른 설치 단계는 없다.
+- `create_app()`이 하는 일: 설정 읽기 → `secret_key` 준비 → exercises.json 검사 → 보안 헤더 → 블루프린트 등록 → 오류 화면 등록.
+- 바꿀 수 있는 환경변수: `APP_ENV`, `SECRET_KEY`, `DATA_KEY`, `MONGODB_URI`, `MONGODB_DB`, `ADMIN_USERNAMES`, `ALLOW_VIDEO_UPLOAD`, `REQUIRE_CONSENT`, `SESSION_COOKIE_SECURE`, `TRUST_PROXY`, `APP_TIMEZONE`. 없으면 로컬 PC 기본값으로 돈다.
+- 배포: [DEPLOY.md](DEPLOY.md)(PythonAnywhere), [DEPLOY-render.md](DEPLOY-render.md)(Render + Atlas). 안드로이드 앱: [android.md](android.md).
 
 ---
 
-## 13. 구현 순서 (기획서 일정에 맞춤)
+## 13. 함정 체크리스트
 
-| 기간 | 할 일 | 끝났다는 기준 |
-|---|---|---|
-| ~11/25 (2주차 남은 기간) | 저장소 뼈대, `pyproject.toml`, `create_app`, storage, `logic/body.py`, exercises.json 복사·검사 | `uv run app.py`로 빈 홈이 뜨고 `uv run pytest`가 돈다 |
-| 11/26~12/02 (3주차) | `recommend.py` + 15개 정답 테스트, `/setup`·`/`·`/routine`·`/workout`·`/rest`·`/complete`, 기록 저장, `streak.py`, 공백 단계 테마 | 정보 입력 → 루틴 → 운동 → 완료 → 홈이 끝까지 되고, 날짜를 바꾼 테스트 기록으로 g0~g3이 보인다 |
-| 12/03~12/10 (4주차) | `adjust.py`, 칼로리 표시, 타이머, `/records`, `/admin/videos`, 예외 처리 표 전부, 통합 테스트, 발표 | 10장 표의 상황을 하나씩 재현해도 서버가 멈추지 않는다 |
-
-먼저 `logic/`과 테스트를 만들고 화면을 붙이는 순서를 권한다. 화면 없이도 핵심 로직이 맞는지 확인할 수 있고, 세 사람이 동시에 일할 수 있다(강군호: logic, 장선민: 템플릿, 고의찬: 데이터·관리자).
-
----
-
-## 14. 함정 체크리스트
-
-- **반올림**: `round(16.5) == 16`(은행가 반올림). 횟수 계산은 `math.floor(x + 0.5)`로 만든 `round_half_up()`을 쓴다. 실제로 확인함.
-- **오늘 날짜**: logic 안에서 `date.today()`를 부르면 테스트가 날마다 결과가 달라진다. 인자로 받는다.
+- **반올림**: `round(16.5) == 16`(은행가 반올림). 횟수 계산은 `math.floor(x + 0.5)`로 만든 `round_half_up()`을 쓴다.
+- **오늘 날짜**: logic 안에서 날짜를 직접 부르면 테스트가 날마다 결과가 달라진다. 인자로 받는다.
 - **JSON 한글**: `json.dumps(..., ensure_ascii=False)`, 파일은 `encoding="utf-8"`. 윈도우 기본 인코딩(cp949)에 기대지 않는다.
-- **리로더**: `debug=True`는 코드를 두 번 실행해 첫 실행 파일을 두 번 만들려 한다. `use_reloader=False`로 끄거나, 만들기 전에 존재 여부를 확인한다.
+- **리로더**: `use_reloader=False`. 켜면 첫 실행 파일(`secret_key`)을 두 번 만들려 한다.
+- **템플릿 고친 뒤**: `debug=False`라서 서버를 다시 켜야 화면이 바뀐다.
+- **두 저장소**: SQLite와 MongoDB 저장소를 함께 고친다. 한쪽만 고치면 배포에서만 깨진다.
+- **로그인 유지**: 로그인은 1년 유지되고 앱을 열 때마다 늘어난다(`account.keep_login`). 남은 기한이 360일보다 짧을 때만 DB에 쓴다.
 - **세션 크기**: 쿠키는 4KB. 운동 설명을 세션에 넣지 않는다.
 - **새로고침 중복 처리**: POST 뒤에는 항상 리다이렉트.
 - **경로**: `pathlib.Path`로만 다룬다. 윈도우 `\`와 맥 `/`를 섞지 않는다.
@@ -532,14 +582,15 @@ if __name__ == "__main__":
 
 ---
 
-## 15. 팀이 정할 것 (열린 결정)
+## 14. 처음 설계(v0.1) 때 열어 둔 결정, 지금 상태
 
-| 항목 | 제안 | 대안 |
-|---|---|---|
-| 난이도 배율 상한 | 1.3, 도달하면 "한 단계 어려운 운동으로 바꿔 볼까요?" 안내 | 상한 없음 |
-| 영상 경로 | 규칙 `static/videos/{id}.mp4`로 계산, exercises.json은 안 씀 | 업로드 때 JSON의 `video` 필드 갱신(기능명세서 G-2 원안) |
-| 부위 선택 시 개수 | `min(난이도별 합계, 후보 수)` + 안내 문구 | 세트를 늘려 시간 맞추기 |
-| 같은 날 여러 번 완료 | 기록 2건으로 셈 | 날짜별 1건으로 합치기 |
-| 체감 피드백(I-3) | 완료 화면에서 선택, 배율 조정에 반영 | 이번 버전에서 제외 |
-| 부위별 도넛(기록 화면) | 레퍼런스에서 가져온 제안. 넣는다면 `items`의 part별 세트 합계 | 제외 |
-| 건너뛴 운동이 있는 완료 | `completed=true`, `skipped`에 기록 | 하나라도 건너뛰면 `false` |
+| 항목 | 정한 것 |
+|---|---|
+| 난이도 배율 상한 | 0.7~1.3 |
+| 영상 경로 | 규칙 `static/videos/{id}.mp4`로 계산, exercises.json은 안 씀 |
+| 부위 선택 시 개수 | `min(난이도별 합계, 후보 수)` + 안내 문구 |
+| 같은 날 여러 번 완료 | 기록 여러 건으로 둠. 연속·공백은 날짜 집합으로 계산 |
+| 체감 피드백(I-3) | 넣음. 완료 화면 전체 체감 + 운동별 체감 |
+| 부위별 도넛(기록 화면) | 넣음 |
+| 건너뛴 운동이 있는 완료 | `completed=true`, 건너뛴 운동은 `skipped` |
+| 데이터 저장 | JSON 파일 1인용 → 계정별 암호화 SQLite(v2), 배포용 MongoDB(v1.0.0) |

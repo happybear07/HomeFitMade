@@ -10,10 +10,10 @@
 ## 처음 한 번 설정
 
 1. https://www.pythonanywhere.com 에서 Beginner(무료) 계정을 만듭니다.
-2. **Consoles → Bash** 를 열고 실행합니다. 지금 배포용 코드는 `gochan/deploy-pythonanywhere` 브랜치에 있습니다.
-   팀이 `main`으로 병합한 뒤에는 `-b main` 으로 바꿉니다.
+2. **Consoles → Bash** 를 열고 실행합니다. 팀이 합친 최신 코드는 `main` 브랜치에 있습니다.
+   특정 버전을 올리려면 `-b main` 대신 `-b gochan/v1.9.0` 처럼 브랜치 이름을 씁니다.
    ```
-   git clone -b gochan/deploy-pythonanywhere https://github.com/happybear07/HomeFitMade.git
+   git clone -b main https://github.com/happybear07/HomeFitMade.git
    python3.11 -m venv ~/.venvs/homefit
    ~/.venvs/homefit/bin/pip install -r HomeFitMade/requirements.txt
    ```

@@ -13,18 +13,18 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from flask import Blueprint, current_app, g, jsonify, request, url_for
 
+from . import clock
 from .logic import mascot as mascots
 from .logic.streak import BEAR_TEXT, bear_level, completed_dates, gap_days
 
-KST = timezone(timedelta(hours=9))
-DEFAULT_HOUR = 20
+DEFAULT_HOUR = 20   # 알림 시각은 한국 시간(clock.zone()) 기준
 bp = Blueprint("push", __name__)
 
 
@@ -111,13 +111,15 @@ class PushStore:
 
 
 # ---------- 알림 문구 ----------
-def message_for(records: list[dict], today: date) -> dict | None:
-    """오늘 운동했으면 None(보내지 않음). 아니면 쉰 날짜에 맞는 핏이 단계 문구와 배지 숫자."""
-    if today in completed_dates(records):
+def message_for(records: list[dict], today: date, shields=()) -> dict | None:
+    """오늘 운동했으면 None(보내지 않음). 아니면 쉰 날짜에 맞는 핏이 단계 문구와 배지 숫자.
+    shields(연속 기록 보호권을 쓴 날)를 넣어 홈 화면 배지와 같은 숫자가 나오게 한다."""
+    done = completed_dates(records)
+    if today in done:
         return None
-    if not completed_dates(records):
+    if not done:
         return {"title": "핏이가 첫 운동을 기다려요 🐻", "body": "오늘 5분만 같이 움직여 볼까요?", "badge": 1, "level": 1}
-    gap = gap_days(records, today)
+    gap = gap_days(records, today, shields)
     level = bear_level(gap)
     _, title, body = BEAR_TEXT[level]
     return {"title": f"{title} · {gap}일째 쉬는 중", "body": body, "badge": gap, "level": level}
@@ -162,8 +164,10 @@ def _payload(msg: dict, owner: int | None = None) -> dict:
             "image": url_for("static", filename=mascots.level_png(animal, msg["level"])), "url": url_for("home.index")}
 
 
-def _records(owner: int) -> list[dict]:
-    return current_app.extensions["homefit_accounts"].record_repo(owner).all()
+def _message(owner: int, today: date) -> dict | None:
+    """그 사람의 기록과 보호권으로 오늘 보낼 알림 문구를 만든다."""
+    accounts = current_app.extensions["homefit_accounts"]
+    return message_for(accounts.record_repo(owner).all(), today, accounts.shields(owner))
 
 
 def _hour(value) -> int:
@@ -206,8 +210,7 @@ def unsubscribe():
 def test():
     """지금 바로 내 단계 알림을 보내 본다(시연용). 오늘 운동했어도 보낸다."""
     owner = g.account["id"]
-    today = date.today()
-    msg = message_for(_records(owner), today) or {"title": "핏이가 신났어요 ✨", "body": "오늘도 운동 완료! 내일도 만나요",
+    msg = _message(owner, clock.today()) or {"title": "핏이가 신났어요 ✨", "body": "오늘도 운동 완료! 내일도 만나요",
                                                    "badge": 0, "level": 0}
     subs = store().for_owner(owner)
     sent = sum(sender()(s, _payload(msg, owner), store(), request.host_url.rstrip("/")) for s in subs)
@@ -217,11 +220,12 @@ def test():
 @bp.get("/push/tick")
 def tick():
     """15분마다 GitHub Actions 가 부른다. 로그인 없이 열려 있지만, 같은 날 두 번 보내지 않아서 여러 번 불러도 안전하다."""
-    now = datetime.now(KST)
-    today_key, today = now.date().isoformat(), date.today()
+    now = datetime.now(clock.zone())      # 서버 시계가 UTC여도 한국 날짜·시각으로 판단
+    today = now.date()
+    today_key = today.isoformat()
     sent = skipped = 0
     for sub in store().due(now.hour, today_key):
-        msg = message_for(_records(sub["owner"]), today)
+        msg = _message(sub["owner"], today)
         if msg is None:
             skipped += 1
         elif sender()(sub, _payload(msg, sub["owner"]), store(), request.host_url.rstrip("/")):

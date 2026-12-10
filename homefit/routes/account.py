@@ -1,5 +1,5 @@
 """Local multi-user authentication and privacy controls."""
-import hashlib, hmac, secrets, json, time
+import hmac, secrets, json
 from datetime import timedelta
 from flask import (Blueprint, current_app, session, g, request, redirect, url_for,
                    render_template, flash, abort, Response)
@@ -40,16 +40,8 @@ def client_ip():
 LOGIN_DAYS=365
 
 def keep_login(uid,token):
-    """남은 기한이 360일보다 짧아졌을 때만 1년으로 늘린다(매 요청마다 쓰지 않게)."""
-    if not isinstance(token,str) or len(token)>128: return
-    st=store()
-    if hasattr(st,'extend_session'):
-        st.extend_session(uid,token,LOGIN_DAYS); return
-    if not hasattr(st,'db'): return
-    digest=hashlib.sha256(token.encode()).hexdigest(); now=time.time()
-    with st.db() as c:
-        c.execute('UPDATE auth_sessions SET expires=? WHERE owner=? AND token_hash=? AND expires<?',
-                  (now+LOGIN_DAYS*86400,uid,digest,now+360*86400))
+    """남은 기한이 360일보다 짧아졌을 때만 1년으로 늘린다(매 요청마다 쓰지 않게). SQLite·MongoDB 저장소 모두 extend_session()을 가진다."""
+    store().extend_session(uid,token,LOGIN_DAYS)
 
 def register(app):
     app.extensions['homefit_accounts']=make_store(app)
