@@ -14,8 +14,8 @@ android {
         applicationId = "com.homefitmate.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.6.0"
+        versionCode = 182
+        versionName = "1.8.2"
         ndk {
             // 실제 폰(arm64)과 PC 에뮬레이터(x86_64)
             abiFilters += listOf("arm64-v8a", "x86_64")
