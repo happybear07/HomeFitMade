@@ -11,6 +11,7 @@ from ..logic.motivation import motivation
 from ..logic import league as league_rules
 from ..logic import battle as battle_rules
 from ..logic import mascot as mascots
+from ..logic.streak import (BEAR_LEVELS, BEAR_TEXT, BEAR_THRESHOLDS, bear_level, days_to_next_level)
 from ..logic.streak import MOOD, STAGES, completed_dates, gap_days, gap_stage, goal_left, streak_days, week_marks
 from ..logic.game import SHIELD_PRICE, shield_offer
 
@@ -21,7 +22,7 @@ bp = Blueprint("home", __name__)
 def app_icon() -> dict | None:
     """모든 화면의 마스코트·탭 아이콘·앱 아이콘 배지에 쓸 값: {mascot, mood, badge}.
     mascot = 내가 고른 핏이(곰·토끼·강아지·고양이), mood = 운동을 쉰 날짜에 따른 표정,
-    badge = 이번 주 목표까지 남은 운동 일수. 로그인 전이거나 내 정보가 없으면 None(기본 곰, 배지 없음)."""
+    badge = 운동을 쉰 날짜(핏이 알림과 같은 숫자), goal_left = 이번 주 목표까지 남은 운동 일수. 로그인 전이거나 내 정보가 없으면 None(기본 곰, 배지 없음)."""
     if "app_icon" in g:
         return g.app_icon
     icon = None
@@ -30,8 +31,10 @@ def app_icon() -> dict | None:
             user = ctx.users().get()
             if user:
                 records, today = ctx.records().all(), clock_today()
-                icon = {"mascot": mascots.pick(user.get("mascot")), "mood": MOOD[gap_stage(gap_days(records, today, ctx.shields()))],
-                        "badge": goal_left(records, today, user.get("weekly_goal", 3))}
+                gap = gap_days(records, today, ctx.shields())
+                # 앱 아이콘 빨간 숫자 = 운동을 쉰 날짜(핏이 알림과 같은 숫자). 이번 주 목표까지 남은 일수는 goal_left로 따로 둔다.
+                icon = {"mascot": mascots.pick(user.get("mascot")), "mood": MOOD[gap_stage(gap)],
+                        "badge": gap, "goal_left": goal_left(records, today, user.get("weekly_goal", 3))}
     except HTTPException:
         icon = None
     g.app_icon = icon
@@ -66,6 +69,12 @@ def index():
     if request.args.get("stage") in STAGES:
         stage = request.args["stage"]
         gap = {"g0": gap, "g1": max(gap, 3), "g2": max(gap, 7), "g3": max(gap, 14)}[stage]
+    # 발표 시연용: /?bear=0~10 으로 핏이 단계를 미리 본다(기록은 바뀌지 않음)
+    demo = request.args.get("bear", "")
+    if demo.isdigit() and int(demo) < BEAR_LEVELS:
+        gap = 0 if int(demo) == 0 else BEAR_THRESHOLDS[int(demo) - 1]
+        stage = gap_stage(gap)
+    level = bear_level(gap)
 
     routine = current_routine(user, "전신")
     # 주간 리그 카드: 지금 티어와 이번 주 XP (계정 저장소가 없는 예전 테스트 모드에서는 숨김)
@@ -80,6 +89,8 @@ def index():
     week = week_marks(records, today, shields)
     return render_template(
         "home.html", stage=stage, mood=MOOD[stage], gap=gap, streak=streak,
+        bear=level, bear_alt=BEAR_TEXT[level][0], bear_title=BEAR_TEXT[level][1], bear_msg=BEAR_TEXT[level][2],
+        bear_next=days_to_next_level(gap),
         has_records=bool(records), done_today=any(d == today and m == "done" for d, m in week),
         week=week, today=today, user=user, shield=shield, shield_price=SHIELD_PRICE,
         coach=motivation(records, today, user.get('weekly_goal', 3)),

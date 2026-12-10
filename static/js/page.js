@@ -59,7 +59,7 @@
     }
   }
 
-  // 5) 앱 아이콘 숫자 배지: 이번 주 목표까지 남은 운동 일수 (서버가 body의 data-badge에 넣어 준다)
+  // 5) 앱 아이콘 숫자 배지: 운동을 쉰 날짜(핏이 알림과 같은 숫자) (서버가 body의 data-badge에 넣어 준다)
   //    홈 화면에 설치한 앱에서만 보인다(크롬·엣지 PC, 아이폰 홈 화면 앱). 지원하지 않으면 아무 일도 없다.
   //    로그인 전 화면(data-badge 비어 있음)이나 목표를 채우면(0) 배지를 지운다.
   if ('setAppBadge' in navigator && document.body.dataset.badge !== undefined) {

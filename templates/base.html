@@ -13,9 +13,11 @@
 <meta name="theme-color" content="#32B291">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="홈핏 메이트">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon-192.png') }}">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}?v=3">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/coach-v2.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pose.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bear-levels.css') }}">
 </head>
 <body class="stage-{{ stage | default('g0') }}" data-badge="{{ app_icon.badge if app_icon else '' }}">
 <div class="app {% block app_class %}{% endblock %}">
@@ -32,5 +34,6 @@
 </div>
 {% block scripts %}{% endblock %}
 <script src="{{ url_for('static', filename='js/page.js') }}" data-sw="{{ url_for('pwa.service_worker') }}"></script>
+<script src="{{ url_for('static', filename='js/push.js') }}" defer></script>
 </body>
 </html>

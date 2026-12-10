@@ -36,10 +36,28 @@
       <p>{{ {'g0': '오늘 하면 다시 연속이 시작돼요', 'g1': '오늘은 운동할까요?', 'g2': '2주가 되면 화면이 흑백이 돼요', 'g3': '운동을 한 번 끝내면 색이 돌아와요'}[stage] }}</p>
     {% endif %}
   </div>
+{% if mascot == 'bear' %}
+  <div class="bear-circle bear-lv lv{{ bear }}">
+    <img src="{{ url_for('static', filename='img/bear/level' ~ bear ~ '.svg') }}" alt="{{ bear_alt }}">
+  </div>
+{% else %}
   <div class="bear-circle {{ mood }}" style="background: {{ {'happy': '#D8F7EE', 'sad': '#ECE7E6', 'angry': '#FDECEA', 'fallen': '#E6E1E0'}[mood] }}">
     <img src="{{ url_for('static', filename=mascot_img(mood)) }}" alt="{{ {'happy': '웃는 ', 'sad': '시무룩한 ', 'angry': '화난 ', 'fallen': '지쳐서 쓰러진 '}[mood] ~ mascot_name }}">
   </div>
+{% endif %}
 </section>
+
+<section class="card bear-talk lv{{ bear }}" aria-live="polite">
+  <div class="bear-talk-head"><span class="eyebrow">핏이 {{ bear }}단계</span><strong>{{ bear_title }}</strong></div>
+  <p>{{ bear_msg }}</p>
+  {% if has_records and bear_next %}
+  <p class="bear-next">{% if bear == 0 %}내일 운동을 쉬면 핏이가 바뀌기 시작해요{% else %}이대로 쉬면 <b class="num">{{ bear_next }}일</b> 뒤 핏이가 또 바뀌어요{% endif %}</p>
+  {% endif %}
+  {% if account and not push_subscribed %}
+  <a class="bear-bell" href="{{ url_for('account.settings') }}#push">🔔 핏이 알림 받기</a>
+  {% endif %}
+</section>
+
 
 {% if shield and shield.kind == 'yesterday' %}
 {# 어제 하루를 쉬어 연속이 끊긴 순간: 코인으로 어제를 지킬지 묻는다 #}
