@@ -4,7 +4,27 @@
 
 키·몸무게(BMI)와 운동 경험으로 집에서 할 맨몸운동 루틴을 추천하고, 운동을 쉰 날이 길어질수록 곰 마스코트와 화면이 바뀌는 로컬 웹앱입니다.
 
-## 실행
+## 웹앱 주소 (호스팅)
+
+**https://nimini.pythonanywhere.com** — 휴대폰·PC 브라우저에서 바로 쓸 수 있습니다(회원가입 후 사용).
+
+어떻게 호스팅되어 있나:
+
+| 항목 | 내용 |
+|---|---|
+| 서버 | [PythonAnywhere](https://www.pythonanywhere.com) 무료 계정 `nimini`의 웹앱 (Python 3, WSGI) |
+| 코드 | 서버의 `~/HomeFitMade` 에 이 저장소 **main 브랜치**를 `git clone`, 업데이트는 `git pull origin main` 후 Web 탭의 **Reload** |
+| 진입점 | `pythonanywhere_wsgi.py` (서버의 WSGI 설정 파일에 그대로 복사, `USERNAME`만 `nimini`로) |
+| 패키지 | 가상환경 `~/.venvs/homefit` 에 `pip install -r requirements.txt` |
+| 정적 파일 | Web 탭 Static files: `/static/` → `/home/nimini/HomeFitMade/static` |
+| 데이터 저장 | 서버 디스크의 `data/` 폴더(SQLite 계정 DB, 암호화된 프로필·운동 기록). 다시 시작해도 유지되며 Git에는 올라가지 않음 |
+| 보안 | HTTPS 강제, 로그인 쿠키는 HTTPS 전용, 비밀번호는 해시, 개인 기록은 Fernet 암호화 |
+| 알림 | 웹 푸시(VAPID 키는 서버 `data/`에 자동 생성). GitHub Actions(`.github/workflows/push.yml`)가 15분마다 `/push/tick`을 불러 정한 시각에 알림을 보냄 |
+| 홈 화면 앱 | `manifest.webmanifest`와 서비스 워커(`/sw.js`)로 휴대폰 홈 화면에 앱처럼 설치 가능(아이폰은 Safari → 공유 → 홈 화면에 추가) |
+
+설치 순서는 [`docs/DEPLOY.md`](docs/DEPLOY.md)에 있습니다. 로컬에서 실행하려면 아래 "실행"을 따르면 됩니다.
+
+## 실행 (로컬)
 
 [uv](https://docs.astral.sh/uv/)만 있으면 됩니다. 처음 실행할 때 uv가 가상환경과 Flask를 알아서 설치합니다.
 
@@ -54,6 +74,7 @@ tests/                 pytest
 ## 시연 팁
 
 - 홈 주소 뒤에 `?stage=g1`, `g2`, `g3`를 붙이면 운동을 쉰 단계별 화면을 미리 볼 수 있습니다(기록은 바뀌지 않음).
+- 홈 주소 뒤에 `?bear=0`~`10`을 붙이면 핏이 11단계(쉰 날짜 1·2·4·…·512일) 그림을 미리 볼 수 있습니다.
 - 시범 영상은 정보 입력 화면 오른쪽 위 **관리자**에서 운동별 mp4(50MB 이하)로 올립니다. 영상은 `static/videos/`에 저장되고 Git에는 올라가지 않습니다.
 
 ## 계정·성장 확장 2.0
