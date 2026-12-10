@@ -49,7 +49,8 @@ def register(app) -> None:
         return {"app_icon": icon, "mascot": animal, "mascot_name": mascots.MASCOTS[animal],
                 "mascot_img": lambda pose: mascots.image(animal, pose),
                 "mascot_favicon": lambda mood: mascots.favicon(animal, mood),
-                "mascot_level": lambda level: mascots.level_image(animal, level)}
+                "mascot_level": lambda level: mascots.level_image(animal, level),
+                "mascot_body": mascots.body_colors(animal), "mascot_head": mascots.head_place(animal)}
     app.context_processor(_mascot)
 
 

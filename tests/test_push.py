@@ -69,7 +69,7 @@ def test_subscribe_and_tick_sends_once_per_day(secure_app, monkeypatch):
     assert first['sent'] == 1
     endpoint, payload = secure_app.sent[0]
     assert endpoint == SUB['endpoint'] and payload['badge'] == 3 and payload['level'] == 2
-    assert payload['image'].endswith('img/bear/png/level2.png')
+    assert payload['image'].endswith('img/mascot/bear/png/level2.png')
     assert anon.get('/push/tick').get_json()['sent'] == 0         # 같은 날 두 번 보내지 않음
 
 

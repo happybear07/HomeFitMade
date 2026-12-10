@@ -38,7 +38,7 @@ def test_routine_page_layout(tmp_path):
     page = c.get("/routine").get_data(as_text=True)
     assert "운동 순서" in page and "조건 바꾸기" in page
     assert "<select" not in page and 'type="radio" name="minutes" value="0" checked' in page
-    assert "img/mascot/bear/cheer.webp" in page
+    assert "img/mascot/bear/cheer.svg" in page
     every = "&".join(f"excluded={r}" for r in ("팔·어깨·손목", "다리·무릎·발목", "허리·몸통"))
     empty = c.get("/routine?" + every).get_data(as_text=True)
     assert "운동 없음" in empty and "<details class=\"card rt-options\" open" in empty   # 운동이 없으면 조건을 펼쳐 둔다

@@ -2,7 +2,8 @@
 
 - 핏이는 곰·토끼·강아지·고양이 중에서 고른다. 내 정보(/setup)에 저장하고, 안 고르면 곰이다.
 - 표정은 운동을 쉰 날짜(logic.streak.MOOD)로 정하고, 몸은 성장 레벨로 정한다(body_stage).
-- 그림 파일: static/img/mascot/<동물>/<표정 또는 몸>.webp, 탭 아이콘은 favicon-<표정>.png
+- 그림체는 군호의 납작한 SVG 곰에 맞춘다(design/scripts/make_mascot_levels.py 로 네 동물을 만든다).
+- 그림 파일: static/img/mascot/<동물>/<표정>.svg, 11단계 level0~10.svg, 성장 그림 얼굴 head.svg, 탭 아이콘 favicon-<표정>.png
 """
 from __future__ import annotations
 
@@ -28,26 +29,47 @@ def body_stage(level: int) -> str:
     return "buff"
 
 
+# 성장 그림(templates/fit_growth.html)의 몸 색: 털, 테두리, 가슴 무늬, 근육 선
+BODY_COLORS = {
+    "bear": dict(fur="#26221F", edge="#1A1715", chest="#EFEAE0", line="#77706A"),
+    "cat": dict(fur="#8F8D99", edge="#6E6C78", chest="#F7F4F2", line="#5E5C68"),
+    "puppy": dict(fur="#E3A955", edge="#B9772E", chest="#F8E6C2", line="#A86A28"),
+    "rabbit": dict(fur="#F4EEE8", edge="#D8CBBF", chest="#FFFFFF", line="#CDBFB3"),
+}
+# 얼굴(head.svg)을 성장 그림에 놓을 자리: 곰 얼굴 기준(x46 y14 w108 h101)에 귀 크기만큼 넓힌다
+_HEAD_BOX = {"bear": (25, 20, 150, 135), "cat": (25, 8, 150, 147), "puppy": (18, 20, 164, 135), "rabbit": (25, -10, 150, 165)}
+
+
+def head_place(animal: str) -> dict:
+    x0, y0, w, h = _HEAD_BOX[pick(animal)]
+    k = 108 / 150                       # 곰 얼굴과 같은 크기 비율
+    return dict(x=round(100 - (100 - x0) * k, 1), y=round(109.8 - (148 - y0) * k, 1), w=round(w * k, 1), h=round(h * k, 1))
+
+
+def body_colors(animal: str) -> dict:
+    return BODY_COLORS[pick(animal)]
+
+
 def image(animal: str, pose: str) -> str:
-    """static 폴더 기준 그림 경로. pose는 표정(MOODS) 또는 몸(BODIES)."""
-    if pose not in MOODS + BODIES:
+    """static 폴더 기준 그림 경로. 표정(MOODS)은 SVG, 몸(BODIES)은 얼굴 그림(성장 그림은 fit_growth.html이 몸을 그린다)."""
+    if pose in BODIES:
+        return f"img/mascot/{pick(animal)}/head.svg"
+    if pose not in MOODS:
         pose = "happy"
-    return f"img/mascot/{pick(animal)}/{pose}.webp"
+    return f"img/mascot/{pick(animal)}/{pose}.svg"
 
 
 def favicon(animal: str, mood: str) -> str:
-    return f"img/mascot/{pick(animal)}/favicon-{mood if mood in MOODS else 'happy'}.png"
+    return f"img/mascot/{pick(animal)}/favicon-{mood if mood in MOODS and mood != 'cheer' else 'happy'}.png"
 
 
 def level_image(animal: str, level: int) -> str:
-    """핏이 11단계(운동을 쉰 날짜 1·2·4…512일) 그림. 곰은 처음 만든 img/bear/, 나머지는 동물 폴더."""
+    """핏이 11단계(운동을 쉰 날짜 1·2·4…512일) 그림."""
     level = min(max(int(level), 0), 10)
-    animal = pick(animal)
-    return f"img/bear/level{level}.svg" if animal == "bear" else f"img/mascot/{animal}/level{level}.svg"
+    return f"img/mascot/{pick(animal)}/level{level}.svg"
 
 
 def level_png(animal: str, level: int) -> str:
     """알림에 크게 붙는 11단계 그림(720x360 PNG)."""
     level = min(max(int(level), 0), 10)
-    animal = pick(animal)
-    return f"img/bear/png/level{level}.png" if animal == "bear" else f"img/mascot/{animal}/png/level{level}.png"
+    return f"img/mascot/{pick(animal)}/png/level{level}.png"

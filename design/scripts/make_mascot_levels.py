@@ -1,8 +1,15 @@
-"""핏이 11단계 그림 생성기: 곰(level0~10.svg)과 같은 단계로 고양이·강아지·토끼 그림을 만든다.
+"""핏이 그림 생성기 (군호 그림체: 200x200 납작한 SVG 반달가슴곰을 기준으로 고양이·강아지·토끼도 같은 방식으로 그린다).
 
-Style follows the team's existing static/img/bear/*.svg (200x200 viewBox, Asiatic black bear).
-사용법: python3 design/scripts/make_mascot_levels.py static/img/mascot
+만드는 것: static/img/mascot/<동물>/
+  level0~10.svg   운동을 쉰 날짜(1·2·4…512일) 11단계
+  happy·cheer·sad·angry·fallen.svg   표정 그림(완료·루틴·안내 화면)
+  head.svg        성장 그림(templates/fit_growth.html)에 끼우는 얼굴
+  favicon-<표정>.png, png/level0~10.png   탭 아이콘, 알림 그림
+곰 표정 그림은 군호 원본(static/img/bear/*.svg)을 그대로 쓰고, 곰 11단계는 static/img/bear/level*.svg 를 복사한다.
+사용법: python3 design/scripts/make_mascot_levels.py   (저장소 맨 위에서, rsvg-convert 필요)
 """
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -350,12 +357,88 @@ ANIMALS = {
 
 LEVELS = [level0, level1, level2, level3, level5, level4, level6, level7, level8, level9, level10]
 
+PAW_PAD = {"cat": "#F2A7B5", "puppy": "#B9772E", "rabbit": "#F2B5B8"}
+# 성장 그림에 끼울 얼굴 영역(viewBox). 귀 모양이 달라서 동물마다 조금씩 넓힌다.
+HEAD_BOX = {"bear": (25, 20, 150, 135), "cat": (25, 8, 150, 147), "puppy": (18, 20, 164, 135), "rabbit": (25, -10, 150, 165)}
+
+
+def mood_happy():
+    return svg(f"웃는 {NAME}", front_bear("open", "", "big_smile"))
+
+
+def mood_cheer():
+    pad = PAW_PAD.get(ANIMAL, "#6B5A4C")
+    arm = (f'<g><ellipse cx="166" cy="128" rx="15" ry="36" fill="{DARK}" transform="rotate(18 166 128)"/>'
+           f'<circle cx="178" cy="94" r="16" fill="{DARK}"/><ellipse cx="178" cy="98" rx="7.5" ry="5.5" fill="{pad}"/>'
+           f'<circle cx="171" cy="88" r="2.6" fill="{pad}"/><circle cx="178" cy="85.5" r="2.6" fill="{pad}"/>'
+           f'<circle cx="185" cy="88" r="2.6" fill="{pad}"/></g>')
+    return svg(f"앞발을 들어 응원하는 {NAME}", body() + arm + '<g>' + head_base() + eyes("open") + mouth("big_smile") + '</g>')
+
+
+def mood_sad():
+    return svg(f"시무룩한 {NAME}", front_bear("open", "sad", "frown", tilt=-7, dy=4, ear_drop=8))
+
+
+def mood_angry():
+    return svg(f"화난 {NAME}", front_bear("angry", "angry", "growl"))
+
+
+def mood_fallen():
+    body_c = BODY or DARK
+    lying = (f'<line x1="6" y1="176" x2="194" y2="176" stroke="#CFC8BA" stroke-width="2" stroke-linecap="round"/>'
+             f'<path d="M72 176 C72 140 106 126 142 128 C174 130 190 150 190 176 Z" fill="{body_c}"/>'
+             f'<path d="M96 160 Q108 150 120 162 Q108 157 96 166 Z" fill="{CHEST}"/>'
+             f'<ellipse cx="62" cy="171" rx="26" ry="7" fill="{DARK}"/>')
+    head = (f'<g transform="translate(14 96) scale(0.5) rotate(-18 100 100)">' + head_base(10) + eyes("sleepy") + mouth("small") + '</g>')
+    zz = ('<text x="122" y="108" font-family="sans-serif" font-size="20" font-weight="700" fill="#8C8676">z</text>'
+          '<text x="140" y="90" font-family="sans-serif" font-size="14" font-weight="700" fill="#B5AFA2">z</text>')
+    return svg(f"엎드려 잠든 {NAME}", lying + head + zz)
+
+
+def head_only():
+    x, y, w, h = HEAD_BOX[ANIMAL]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {w} {h}">'
+            + head_base() + eyes("open") + mouth("big_smile") + '</svg>\n')
+
+
+def png(svg_path, out, w, h, bg=None):
+    cmd = ["rsvg-convert", "-w", str(w), "-h", str(h)] + (["-b", bg] if bg else []) + [str(svg_path), "-o", str(out)]
+    subprocess.run(cmd, check=True)
+
+
+LEVEL_BG = ("#D8F7EE", "#ECE7E6", "#ECE7E6", "#E3F0FA", "#E3F0FA", "#FDECEA",
+            "#E6E1E0", "#E6E1E0", "#EFEAE3", "#EFEAE3", "#EFEAE3")
+
+
 if __name__ == "__main__":
-    root = Path(sys.argv[1])   # static/img/mascot
-    for animal, conf in ANIMALS.items():
-        globals().update(conf)
+    repo = Path(__file__).resolve().parents[2]
+    root = repo / "static" / "img" / "mascot"
+    ANIMAL = "bear"
+    for animal, conf in [("bear", {})] + list(ANIMALS.items()):
+        ANIMAL = animal
+        if conf:
+            globals().update(conf)
         out = root / animal
-        out.mkdir(parents=True, exist_ok=True)
-        for i, fn in enumerate(LEVELS):
-            (out / f"level{i}.svg").write_text(fn(), encoding="utf-8")
-        print("wrote", animal, len(LEVELS))
+        (out / "png").mkdir(parents=True, exist_ok=True)
+        if animal == "bear":
+            # 곰은 군호 원본 표정 그림과 처음 만든 11단계 그림을 그대로 쓴다
+            for m in ("happy", "cheer", "sad", "angry", "fallen"):
+                shutil.copy(repo / "design" / "bear" / f"{m}.svg", out / f"{m}.svg")
+            for i in range(11):
+                shutil.copy(repo / "static" / "img" / "bear" / f"level{i}.svg", out / f"level{i}.svg")
+        else:
+            for i, fn in enumerate(LEVELS):
+                (out / f"level{i}.svg").write_text(fn(), encoding="utf-8")
+            for m, fn in (("happy", mood_happy), ("cheer", mood_cheer), ("sad", mood_sad), ("angry", mood_angry), ("fallen", mood_fallen)):
+                (out / f"{m}.svg").write_text(fn(), encoding="utf-8")
+        (out / "head.svg").write_text(head_only(), encoding="utf-8")
+        for m in ("happy", "sad", "angry", "fallen"):
+            png(out / f"{m}.svg", out / f"favicon-{m}.png", 64, 64)
+        for i in range(11):
+            png(out / f"level{i}.svg", "/tmp/_lv.png", 360, 360)
+            from PIL import Image
+            wide = Image.new("RGB", (720, 360), LEVEL_BG[i])
+            fg = Image.open("/tmp/_lv.png").convert("RGBA")
+            wide.paste(fg, (180, 0), fg)
+            wide.save(out / "png" / f"level{i}.png")
+        print("wrote", animal)
