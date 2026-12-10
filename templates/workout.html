@@ -16,7 +16,7 @@
 
 <div class="video-box"{% if not video or sample_video %} data-demo="{{ ex.id }}" data-label="{{ ex.name }}"{% endif %}>
   {% if video %}
-    <video src="{{ video }}" controls playsinline loop preload="metadata" aria-label="{{ ex.name }} 시범 영상"></video>
+    <video src="{{ video }}" autoplay muted loop playsinline controls preload="auto" aria-label="{{ ex.name }} 시범 영상"></video>
   {% else %}
     <div class="empty">{{ icon('film', 32, 1.8) }}영상 준비 중이에요<span style="font-weight: 400; font-size: 12px">아래 설명을 보고 따라 해 주세요</span></div>
   {% endif %}
