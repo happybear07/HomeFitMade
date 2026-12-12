@@ -1,6 +1,6 @@
 """Optional ranking after the original BMI/level filter. Default rule stays unchanged."""
 from collections import Counter
-from datetime import date, timedelta
+from datetime import timedelta
 
 MODES=('기본','다양하게')
 

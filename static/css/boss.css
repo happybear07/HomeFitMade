@@ -113,8 +113,8 @@
 .bz-form .small { margin: 0; }
 .bz-seg { background: var(--bg); box-shadow: none; }
 .bz-seg label { overflow: visible; }
-.bz-tag { position: absolute; top: -9px; right: 4px; padding: 1px 6px; border-radius: 999px; background: #E0564B; color: #fff;
-  font-size: 10px; font-style: normal; font-weight: 800; line-height: 1.5; }
+.bz-tag { position: absolute; top: -9px; right: 4px; padding: 1px 6px; border-radius: 999px; background: var(--danger); color: #fff;
+  font-size: 11px; font-style: normal; font-weight: 800; line-height: 1.5; }
 .bz-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .bz-links a { display: grid; place-items: center; min-height: 44px; border-radius: 14px; background: var(--bg); color: var(--text-body);
   font-size: 13px; font-weight: 700; text-decoration: none; }

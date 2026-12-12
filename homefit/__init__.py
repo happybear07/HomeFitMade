@@ -81,10 +81,20 @@ def create_app(overrides: dict | None = None) -> Flask:
             broken = jsonfile.recovered.pop()
             flash(f"저장 파일이 손상돼 새로 시작했어요. 원래 파일은 {broken.name}로 옮겨 두었어요.", "error")
 
-    @app.errorhandler(404)
-    def _not_found(e):
-        return render_template("message.html", title="페이지를 찾을 수 없어요",
-                               body="주소를 다시 확인해 주세요."), 404
+    # 브라우저 기본 오류 글자 대신 앱 화면으로 보여 준다(413은 routes/admin이 따로 처리)
+    error_pages = {
+        400: ("요청을 처리하지 못했어요", "화면을 새로고침한 뒤 다시 시도해 주세요."),
+        403: ("이 화면은 열 수 없어요", "관리자만 쓸 수 있는 화면이에요."),
+        404: ("페이지를 찾을 수 없어요", "주소를 다시 확인해 주세요."),
+        405: ("이 방법으로는 열 수 없어요", "홈에서 다시 시작해 주세요."),
+    }
+
+    def _error_page(e):
+        title, body = error_pages[e.code]
+        return render_template("message.html", title=title, body=body), e.code
+
+    for code in error_pages:
+        app.register_error_handler(code, _error_page)
 
     @app.errorhandler(500)
     def _server_error(e):

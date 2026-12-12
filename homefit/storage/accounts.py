@@ -138,6 +138,13 @@ class AccountStore:
         with self.db() as c:
             row=c.execute('SELECT a.id,a.username,a.admin FROM accounts a JOIN auth_sessions s ON s.owner=a.id WHERE a.id=? AND s.token_hash=? AND s.expires>?',(owner,digest,time.time())).fetchone()
             return dict(row) if row else None
+    def extend_session(self,owner,token,days):
+        """로그인 기한을 오늘부터 days일로 늘린다. 남은 기한이 (days-5)일보다 짧을 때만 써서 요청마다 DB에 쓰지 않는다."""
+        if not isinstance(token,str) or len(token)>128: return
+        now=time.time(); digest=hashlib.sha256(token.encode()).hexdigest()
+        with self.db(True) as c:
+            c.execute('UPDATE auth_sessions SET expires=? WHERE owner=? AND token_hash=? AND expires<?',
+                      (now+days*86400,owner,digest,now+(days-5)*86400))
     def end_session(self,owner,token):
         if not isinstance(token,str) or len(token)>128: return
         with self.db(True) as c:
