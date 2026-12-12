@@ -128,5 +128,4 @@
 .cx-feel-row { display: grid; gap: 6px; }
 .cx-feel-row > strong { font-size: 14px; color: var(--text); }
 .cx-feel-row .pills label { padding: 0 12px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cx-feel-row { border: 0; margin: 0; padding: 0; }

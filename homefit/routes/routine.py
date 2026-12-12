@@ -2,7 +2,9 @@
 from ..clock import today
 from flask import Blueprint, abort, redirect, render_template, request, url_for
 from .. import context as ctx
-from ..logic.recommend import estimate_minutes
+from ..logic.recommend import build_routine, estimate_minutes, explain
+from ..logic.adaptive import ability
+from ..logic.body import bmi as calc_bmi
 from ..logic.assessment import effective_level
 from ..logic.personalize import EFFORTS, REGIONS, TIMES, options, personalized_routine
 from ..models import PARTS
@@ -45,10 +47,43 @@ def show():
     opt = read_options(request.args)
     routine, reasons = recommend_for_user(user, part, **opt)
     by_id = ctx.exercises().by_id
+    records, day = ctx.records().all(), today()
+    # 운동별 수행 능력(최근 28일 완료율·성공률·체감 난이도, logic/adaptive.ability)
+    skills = {it.id: ability(records, it.id, day) for it in routine.items}
     return render_template('routine.html', routine=routine, part=part, parts=PART_OPTIONS, by_id=by_id,
+                           why=explain(routine.level, ctx.user_bmi(user), routine.multiplier), skills=skills,
                            minutes=estimate_minutes(routine.items), adjust_reason=user.get('adjust_reason'),
                            substitutions=[(by_id[a].name, by_id[b].name) for a,b in routine.substitutions],
                            opt=opt, reasons=reasons, regions=REGIONS, times=TIMES, efforts=EFFORTS, modes=MODES)
+
+
+# 시연용 비교: 키·몸무게·경험이 다른 세 사람의 추천 루틴을 나란히 본다(기록은 바뀌지 않음).
+COMPARE_DEFAULTS = (("마른 초보", 165, 48, "초급"), ("보통 중급", 175, 70, "중급"), ("체중 많은 중급", 170, 88, "중급"))
+
+
+def _num(value, default, low, high):
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return default
+    return default if not low <= v <= high else v
+
+
+@bp.get('/routine/compare')
+def compare():
+    every = ctx.exercises().all
+    by_id = ctx.exercises().by_id
+    people = []
+    for i, (name, h, w, lv) in enumerate(COMPARE_DEFAULTS):
+        h = _num(request.args.get(f'h{i}'), h, 100, 230)
+        w = _num(request.args.get(f'w{i}'), w, 25, 250)
+        lv = request.args.get(f'l{i}') if request.args.get(f'l{i}') in ('초급', '중급', '고급') else lv
+        b = calc_bmi(h, w)
+        routine = build_routine(lv, b, every)
+        people.append(dict(i=i, name=name, h=h, w=w, level=lv, bmi=b, routine=routine, why=explain(lv, b),
+                           minutes=estimate_minutes(routine.items),
+                           subs=[(by_id[a].name, by_id[c].name) for a, c in routine.substitutions]))
+    return render_template('routine_compare.html', people=people, by_id=by_id)
 
 
 @bp.get('/exercises')

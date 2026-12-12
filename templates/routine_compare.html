@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block title %}체형별 추천 비교 · 홈핏 메이트{% endblock %}
+{% block body %}
+{# 시연용: 키·몸무게·운동 경험이 다른 세 사람에게 같은 추천 규칙(logic/recommend.build_routine)이
+   어떤 루틴을 만드는지 나란히 보여 준다. 저장되는 것은 없다. #}
+<header class="topbar">{{ back(url_for('routine.show')) }}</header>
+<section class="page-title">
+  <h1>체형·경험별 추천 비교</h1>
+  <p class="small">같은 추천 규칙에 키·몸무게·운동 경험만 바꿔 넣어 본 결과예요. 값을 바꾸고 [다시 추천]을 눌러 보세요. 기록은 바뀌지 않아요.</p>
+</section>
+
+<form method="get" action="{{ url_for('routine.compare') }}" class="cmp-form">
+  <div class="cmp-grid">
+    {% for p in people %}
+    <section class="card cmp-col">
+      <h2 class="cmp-name">{{ p.name }}</h2>
+      <div class="cmp-inputs">
+        <label>키 <input type="number" name="h{{ p.i }}" value="{{ p.h | round(0) | int }}" min="100" max="230" inputmode="numeric">cm</label>
+        <label>몸무게 <input type="number" name="w{{ p.i }}" value="{{ p.w | round(0) | int }}" min="25" max="250" inputmode="numeric">kg</label>
+        <label>경험
+          <select name="l{{ p.i }}">{% for lv in ('초급', '중급', '고급') %}<option {{ 'selected' if lv == p.level }}>{{ lv }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <p class="cmp-bmi">BMI <strong class="num">{{ '%.1f' | format(p.bmi) }}</strong> · 약 <strong class="num">{{ p.minutes | minutes }}</strong></p>
+      <ol class="cmp-list">
+        {% for it in p.routine['items'] %}{% set ex = by_id[it.id] %}
+        <li><span class="cmp-part" style="background: {{ ex.part | part_bg }}">{{ ex.part }}</span>
+          <span class="cmp-ex">{{ ex.name }}</span>
+          <span class="cmp-amt num">{{ it.unit | amount(it.reps) }} × {{ it.sets }}</span></li>
+        {% endfor %}
+      </ol>
+      {% for before, after in p.subs %}<p class="note note-mint cmp-note">관절 보호: {{ before }} → {{ after }}</p>{% endfor %}
+      <ul class="cmp-why">{% for line in p.why[1:] %}<li>{{ line }}</li>{% endfor %}</ul>
+    </section>
+    {% endfor %}
+  </div>
+  <div style="margin: 14px 20px 28px"><button class="cta" type="submit">다시 추천</button></div>
+</form>
+
+<style>
+  .cmp-grid { display: grid; gap: 12px; margin: 12px 20px 0; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .cmp-col { padding: 16px; display: grid; gap: 10px; align-content: start; }
+  .cmp-name { font-size: 18px; margin: 0; }
+  .cmp-inputs { display: grid; gap: 6px; font-size: 14px; }
+  .cmp-inputs label { display: flex; align-items: center; gap: 6px; }
+  .cmp-inputs input, .cmp-inputs select { width: 84px; font-size: 16px; padding: 4px 6px; }
+  .cmp-bmi { margin: 0; font-size: 14px; }
+  .cmp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .cmp-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
+  .cmp-part { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .cmp-amt { font-weight: 700; white-space: nowrap; }
+  .cmp-note { margin: 0; font-size: 13px; }
+  .cmp-why { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--ink-2, #6B6460); display: grid; gap: 3px; }
+</style>
+{% endblock %}

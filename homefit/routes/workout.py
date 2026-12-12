@@ -14,7 +14,7 @@ from ..logic.boss import camera_bonus_ids, raid_state
 from ..logic.live_raid import preview as raid_preview, validate_set, step_key, virtual_record
 from ..logic.calorie import kcal_for_items
 from ..logic.recommend import performed_minutes
-from ..logic.streak import streak_days
+from ..logic.streak import BEAR_TEXT, bear_level, gap_days, streak_days
 from .routine import PART_OPTIONS, current_routine, read_options
 from ..logic.motivation import motivation
 from ..logic import league as league_rules
@@ -228,7 +228,11 @@ def complete():
     for it in done_items:
         part = by_id[it["id"]].part if it["id"] in by_id else "기타"
         parts[part] = parts.get(part, 0) + 1
+    # 동기부여: 이번 운동 전 핏이 단계(쉰 날짜 기준) → 운동으로 0단계로 회복한 모습을 보여 준다
+    others = [r for r in ctx.records().all() if r.get("id") != record.get("id")]
+    revived = bear_level(gap_days(others, today(), ctx.shields())) if others else 0
     return render_template("complete.html", record=record, parts=parts, count=len(done_items),
+                           revived=revived, revived_title=BEAR_TEXT[revived][1],
                            streak=streak_days(ctx.records().all(), today(), ctx.shields()), feedback=FEEDBACK,
                            coach_names={eid:ex.name for eid,ex in by_id.items()},
                            coach=motivation(ctx.records().all(), today(), (ctx.users().get() or {}).get("weekly_goal", 3)))

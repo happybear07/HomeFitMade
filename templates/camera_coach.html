@@ -50,7 +50,7 @@
 <section class="cx-card" style="padding-top: 4px">
   <p class="small">영상은 저장하지 않고 개수와 정자세 시각만 내 계정에 저장해요. 측정만으로는 코인을 주지 않아요. 카메라 판정은 체력 진단이 아니며 기기·조명·자세에 따라 달라져요.</p>
   <form method="post" action="{{ url_for('camera_coach.settings') }}" data-confirm="모든 카메라 측정 기록을 지울까요?">
-    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="text-btn" name="clear" value="yes" style="padding: 4px 0">카메라 기록 전체 삭제</button>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="text-btn" name="clear" value="yes" style="padding: 8px 0">카메라 기록 전체 삭제</button>
   </form>
 </section>
 <div style="height: 24px"></div>

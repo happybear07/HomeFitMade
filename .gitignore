@@ -17,6 +17,7 @@ static/videos/*.mp4
 # 계정·암호화 키 및 실행 데이터 (공유 금지)
 data/accounts.sqlite3*
 data/account_data.key
+data/vapid_private.pem
 data/*-backup/
 *.sqlite3
 *.sqlite3-*
