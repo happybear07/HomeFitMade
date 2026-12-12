@@ -61,8 +61,8 @@ def _pick(cands: list[Exercise], count: int, bmi: float, by_id: dict[str, Exerci
     return picked
 
 
-def _dose(e: Exercise, level: str, multiplier: float) -> RoutineItem:
-    """⑤ 횟수·세트·휴식과 ⑥ 난이도 배율."""
+def dose_for(e: Exercise, level: str, multiplier: float) -> RoutineItem:
+    """⑤ 횟수·세트·휴식과 ⑥ 난이도 배율. 미리보기·개인 맞춤 루틴도 이 함수로 같은 운동량을 계산한다."""
     if e.is_high_load:
         reps, sets, rest = JUMP_DOSE
         return RoutineItem(e.id, e.unit, reps, sets, rest)
@@ -92,7 +92,7 @@ def build_routine(level: str, bmi: float, exercises: list[Exercise],
         want = sum(PART_COUNT[level].values())
         chosen = _pick(_sorted_candidates(exercises, part, level), want, bmi, by_id, subs)
         short = len(chosen) < want
-    items = [_dose(e, level, multiplier) for e in chosen]
+    items = [dose_for(e, level, multiplier) for e in chosen]
     return Routine(level=level, part=part or "전신", items=items, multiplier=multiplier,
                    substitutions=subs, short=short)
 

@@ -1,7 +1,7 @@
 """선택형 조건을 기존 추천 엔진에 적용한다. 의학적 안전을 보장하지 않는다."""
 from dataclasses import replace
 from ..models import LEVELS, LEVEL_RANK
-from .recommend import build_routine, work_seconds, _dose
+from .recommend import build_routine, work_seconds, dose_for
 from .preferences import MODES, rank_score
 from .adaptive import adapt_item, focus, goal_score
 from .camera_coach import dose_cap
@@ -75,7 +75,7 @@ def personalized_routine(level, bmi, exercises, part='전신', multiplier=1.0,
             if not pool: continue
             best = max(pool, key=lambda e: (rank_score(e,level,base.id,preferred,recent,opt['mode']) + (goal_score(e,coach_profile) if adaptive else 0),e.id==base.id))
             used.add(best.id)
-            items.append(_dose(best,level,result.multiplier))
+            items.append(dose_for(best,level,result.multiplier))
         ids = {it.id for it in items}
         result = replace(result,items=items,short=result.short or len(items)<len(result.items),
                          substitutions=[(a,b) for a,b in result.substitutions if b in ids])

@@ -5,7 +5,10 @@ from flask import Blueprint, redirect, render_template, request, url_for
 
 from .. import config
 from .. import context as ctx
-from ..logic.body import bmi, bmi_category
+from ..logic.body import bmi, bmi_category, OBESE_BMI
+from ..logic.recommend_preview import preview_groups
+from ..logic.progress_preview import progress_preview
+from .routine import recommend_for_user
 from ..models import LEVELS
 from ..logic.motivation import goal_value
 from ..logic import mascot as mascots
@@ -71,9 +74,13 @@ def edit():
             value = bmi(float(form["height"]), float(form["weight"]))
     except ValueError:
         value = None
+    personal, reasons = recommend_for_user(user, "전신") if user else (None, [])
     return render_template(
         "setup.html", form=form, errors=errors, levels=LEVELS, level_hint=LEVEL_HINT,
         bmi=value, category=bmi_category(value) if value else None,
         marker=min(max(value or 0, 12), 34) / 35 * 100, first_time=user is None,
         mascots=mascots.MASCOTS, mascot_image=mascots.image,
+        preview_groups=preview_groups(ctx.exercises().all), preview_bmi_cutoff=OBESE_BMI,
+        preview_height_range=config.HEIGHT_RANGE, preview_weight_range=config.WEIGHT_RANGE,
+        progress=progress_preview(user, ctx.exercises().all, personal, reasons),
     )

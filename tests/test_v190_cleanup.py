@@ -107,3 +107,18 @@ def test_push_tick_uses_korean_date(secure_app, monkeypatch):
     monkeypatch.setattr(push, 'datetime', KoreanMorning)
     out = secure_app.test_client().get('/push/tick').get_json()
     assert out['skipped'] == 1 and not sent                          # 한국 날짜로 오늘 이미 운동함
+
+
+def test_real_sender_fails_softly_on_bad_subscription(app, tmp_path):
+    """pywebpush가 설치돼 있어도(uv run app.py) 잘못된 구독은 500 대신 '보내지 못함'으로 끝난다."""
+    store = push.PushStore(tmp_path)
+    bad = {"endpoint": "https://push.example.test/bad", "p256dh": "not-a-key", "auth": "x"}
+    with app.test_request_context('/'):
+        assert push._send(bad, {"title": "t"}, store, "https://localhost") is False
+
+
+def test_pywebpush_is_a_uv_dependency():
+    import tomllib
+    from pathlib import Path
+    deps = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    assert any(d.startswith("pywebpush") for d in deps)

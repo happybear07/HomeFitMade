@@ -1,0 +1,44 @@
+<details class="rp-panel rp-progress" id="progress-preview"{% if progress.saved %} data-saved-height="{{ progress.saved.height }}" data-saved-weight="{{ progress.saved.weight }}" data-saved-level="{{ progress.saved.input_level }}"{% endif %}>
+  <summary class="rp-toggle">점진적 과부하 보기 <span aria-hidden="true">▾</span></summary>
+  <section class="rp-content" aria-label="점진적 과부하 및 운동 기록 안내">
+    <h2>운동할수록 나에게 맞춰지는 루틴</h2>
+    <p class="small">운동 완료 여부와 체감 난이도에 따라 다음 운동의 반복 횟수·시간이 달라져요.</p>
+    <table class="rp-progress-table">
+      <thead><tr><th scope="col">현재 배율에서의 수행 기록</th><th scope="col">조절 기준</th></tr></thead>
+      <tbody>
+        <tr><td>최근 2회 모두 완료, 힘들었다는 평가 없음</td><td class="rp-up">+{{ progress.up_percent }}%</td></tr>
+        <tr><td>최근 최대 3회 중 2회 이상 중단</td><td class="rp-down">−{{ progress.down_percent }}%</td></tr>
+        <tr><td>그 외</td><td>유지</td></tr>
+      </tbody>
+    </table>
+    <p class="small">배율 범위: 기본 운동량의 {{ progress.min_percent }}~{{ progress.max_percent }}%. 관절 부담이 높은 운동에는 이 배율을 적용하지 않아요.</p>
+    <h3>운동별 수행 기록 (적응형 코치 사용 시)</h3>
+    <p class="small">최근 28일 동안 운동 종목별 최대 3일의 기록을 분석해요. 최근 두 운동일 모두 모든 세트를 쉽게 완료하면 약 5%(최소 1회/초) 증가하고, 두 운동일 모두 완료율 80% 미만이거나 힘들었다면 10% 감소해요. 일부 조건에서는 조절하지 않으며, 카메라 평가 등에 따라 추가 조절될 수 있어요.</p>
+    {% if progress.saved %}
+      {% set saved = progress.saved %}
+      <h3>나의 실제 운동량</h3>
+      <p class="small" id="rp-progress-profile">저장된 정보 기준: {{ '%g'|format(saved.height) }}cm · {{ '%g'|format(saved.weight) }}kg · {{ saved.input_level }} (전신 추천 단계: {{ saved.level }})</p>
+      <p class="small" id="rp-progress-unsaved" hidden>입력값을 변경했어요. 아래 개인별 결과는 아직 저장된 정보 기준입니다. 저장 후 다시 열면 갱신돼요.</p>
+      <div class="rp-progress-stats">
+        <div><small>기본 배율</small><strong>100%</strong></div>
+        <div><small>저장된 배율</small><strong>{{ saved.percent }}%</strong></div>
+        <div><small>전신 루틴 적용 배율</small><strong>{{ saved.effective_percent }}%</strong></div>
+      </div>
+      <p class="small">적응형 코치: {{ '사용 중' if saved.adaptive else '사용 안 함' }}</p>
+      {% if saved.reason %}<p class="small"><strong>최근 배율 변경 이유:</strong> {{ saved.reason }}</p>{% else %}<p class="small">저장된 배율 변경 이유가 아직 없어요.</p>{% endif %}
+      <div class="rp-progress-scroll" tabindex="0" role="region" aria-label="실제 운동량 비교">
+      <table class="rp-progress-table" id="rp-personal-table">
+        <thead><tr><th scope="col">운동 종목</th><th scope="col">기본</th><th scope="col">현재 추천</th></tr></thead>
+        <tbody>{% for row in saved.rows %}
+          <tr><th scope="row">{{ row.name }}</th><td>{{ row.base }}{{ row.unit }}</td>
+            <td class="{{ 'rp-up' if row.delta > 0 else 'rp-down' if row.delta < 0 else '' }}">{{ row.actual }}{{ row.unit }}{% if row.delta %} ({{ '%+d'|format(row.delta) }}){% endif %}<small>{{ row.sets }}세트 · 휴식 {{ row.rest }}초</small></td></tr>
+        {% else %}<tr><td colspan="3">현재 추천 종목이 없어요.</td></tr>{% endfor %}</tbody>
+      </table>
+      </div>
+      <p class="small">동일 운동·현재 추천 단계의 기본 횟수와 실제 기본 모드 전신 추천을 비교해요. 차이에는 운동 기록 외 카메라 평가 등도 반영될 수 있어요.</p>
+      {% if saved.reasons %}<h3>현재 추천 이유</h3><ul class="rp-reasons">{% for reason in saved.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+    {% else %}
+      <p class="small"><strong>아직 개인별 기록이 없어요.</strong> 운동을 시작하고 기록이 쌓이면 설정에서 실제 운동량과 추천 이유를 확인할 수 있어요.</p>
+    {% endif %}
+  </section>
+</details>
