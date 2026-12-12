@@ -1,41 +1,55 @@
+/* 정보 입력 화면: 추천 운동 범위표와 점진적 과부하 안내 (기능: 강군호, v1.9.0에서 앱 디자인 토큰에 맞춤) */
 .rp-panel { margin: 0 0 8px; min-width: 0; }
-.rp-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--accent-text); padding: 8px 12px; font-size: 13px; font-weight: 700; }
+
+/* 펼치기 버튼: 앱의 .seg 버튼과 같은 흰 카드 + 옅은 그림자, 펼치면 선택 색 */
+.rp-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-btn);
+  background: var(--card); box-shadow: var(--shadow-soft); color: var(--accent-text); font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
 .rp-toggle::-webkit-details-marker { display: none; }
+.rp-toggle span { transition: transform .2s; }
+.rp-panel[open] .rp-toggle { background: var(--selected); color: #fff; box-shadow: none; }
 .rp-panel[open] .rp-toggle span { transform: rotate(180deg); }
-.rp-toggle:focus-visible, .rp-scroll:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.rp-content { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); min-width: 0; }
-.rp-content h2 { font-size: 16px; margin: 0 0 8px; }
-.rp-content p { margin: 8px 0; line-height: 1.5; }
-.rp-group[hidden] { display: none !important; }
-.rp-scroll { overflow: auto; max-height: 420px; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
-.rp-table { width: 100%; min-width: 570px; border-collapse: separate; border-spacing: 0; font-size: 12px; text-align: left; }
-.rp-table caption { text-align: left; padding: 8px; }
-.rp-table th, .rp-table td { border-bottom: 1px solid var(--line); padding: 9px 8px; vertical-align: top; }
-.rp-table thead th { position: sticky; top: 0; background: var(--card); z-index: 2; }
-.rp-table tbody th { position: sticky; left: 0; background: var(--card); z-index: 1; width: 125px; }
+.rp-toggle:focus-visible, .rp-scroll:focus-visible, .rp-progress-scroll:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+
+/* 펼친 내용: 앱 카드 */
+.rp-content { margin-top: 10px; padding: 18px 16px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-card); min-width: 0; }
+.rp-content h2 { margin: 0 0 8px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.rp-content p { margin: 8px 0; line-height: 1.55; }
+.rp-group[hidden], .rp-progress [hidden] { display: none !important; }
+
+/* 운동 추천 범위표 */
+.rp-scroll { overflow: auto; max-height: 420px; max-width: 100%; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+.rp-table { width: 100%; min-width: 570px; border-collapse: separate; border-spacing: 0; font-size: 13px; text-align: left; }
+.rp-table caption { text-align: left; padding: 10px; }
+.rp-table th, .rp-table td { border-bottom: 1px solid var(--line); padding: 10px 8px; vertical-align: top; }
+.rp-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); color: var(--text-sub); font-size: 12px; font-weight: 700; }
+.rp-table tbody th { position: sticky; left: 0; z-index: 1; width: 125px; background: var(--card); }
 .rp-table thead th:first-child { left: 0; z-index: 3; }
-.rp-table small { display: block; color: var(--text-sub); font-size: 11px; line-height: 1.45; margin-top: 4px; font-weight: 400; }
+.rp-table small { display: block; margin-top: 4px; color: var(--text-sub); font-size: 12px; line-height: 1.45; font-weight: 400; }
 .rp-table .rp-selected strong { color: var(--accent-text); }
 .rp-table .rp-replace strong { color: var(--danger); }
 .rp-table .rp-excluded { color: var(--text-sub); }
+/* 고른 난이도 열 강조 */
 .rp-panel[data-level="초급"] [data-level="초급"],
 .rp-panel[data-level="중급"] [data-level="중급"],
 .rp-panel[data-level="고급"] [data-level="고급"] { background: var(--mint-soft); }
-.rp-counts span { border-radius: 4px; padding: 2px; }
+.rp-counts span { border-radius: 6px; padding: 2px 6px; }
 
+/* 두 버튼을 한 줄에, 펼친 쪽은 한 줄 전체 */
 .rp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .rp-actions > .rp-panel { flex: 0 1 auto; }
 .rp-actions > .rp-panel[open] { flex: 1 0 100%; }
-.rp-progress h3 { margin: 16px 0 6px; font-size: 14px; }
-.rp-progress-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-.rp-progress-table th, .rp-progress-table td { border-bottom: 1px solid var(--line); padding: 8px 5px; vertical-align: top; }
-.rp-progress-table small { display:block; font-size: 11px; color:var(--text-sub); }
-.rp-progress-table .rp-up { color:var(--accent-text); font-weight:700; }
-.rp-progress-table .rp-down { color:var(--danger); font-weight:700; }
-.rp-progress-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
-.rp-progress-stats div { border:1px solid var(--line); padding:8px; border-radius:10px; }
-.rp-progress-stats small { display:block; font-size:11px; color:var(--text-sub); }
-.rp-progress-stats strong { display:block; font-size:18px; color:var(--accent-text); }
-.rp-progress-scroll { overflow:auto; max-height:320px; }
-.rp-reasons { font-size:12px; padding-left:18px; line-height:1.5; }
-.rp-progress [hidden] { display:none !important; }
+
+/* 점진적 과부하 안내 */
+.rp-progress h3 { margin: 18px 0 6px; font-size: 15px; font-weight: 800; }
+.rp-progress-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.rp-progress-table th, .rp-progress-table td { border-bottom: 1px solid var(--line); padding: 10px 6px; vertical-align: top; }
+.rp-progress-table thead th { color: var(--text-sub); font-size: 12px; font-weight: 700; }
+.rp-progress-table small { display: block; font-size: 12px; color: var(--text-sub); }
+.rp-progress-table .rp-up { color: var(--accent-text); font-weight: 700; }
+.rp-progress-table .rp-down { color: var(--danger); font-weight: 700; }
+.rp-progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rp-progress-stats div { padding: 10px; border-radius: 14px; background: var(--bg); }
+.rp-progress-stats small { display: block; font-size: 12px; color: var(--text-sub); }
+.rp-progress-stats strong { display: block; margin-top: 2px; font-size: 20px; font-weight: 800; color: var(--accent-text); }
+.rp-progress-scroll { overflow: auto; max-height: 320px; }
+.rp-reasons { padding-left: 18px; font-size: 13px; line-height: 1.55; }

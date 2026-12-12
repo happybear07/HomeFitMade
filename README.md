@@ -48,7 +48,7 @@ uv run pytest
 node --test tests/js/*.mjs
 ```
 
-파이썬 테스트 284개, 자바스크립트 테스트 144개(자세 카운터·고스트·라이브 레이드·3D 동작 그림)가 있습니다.
+파이썬 테스트 291개, 자바스크립트 테스트 144개(자세 카운터·고스트·라이브 레이드·3D 동작 그림)가 있습니다.
 
 ## ✨ 기능 한눈에
 
@@ -56,6 +56,7 @@ node --test tests/js/*.mjs
 |---|---|---|
 | 🔐 회원가입·로그인, 내 데이터 내보내기·탈퇴 | `/signup`, `/login`, `/account` | 강군호 |
 | 📝 키·몸무게·난이도·핏이 고르기 | `/setup` | 고의찬 |
+| 🔍 추천 운동 범위표, 점진적 과부하(운동량이 오르내리는 규칙과 내 실제 운동량) | `/setup`의 **추천운동종목 보기**, **점진적 과부하 보기** | 강군호 |
 | 🏠 홈: 쉰 날 단계, 연속 기록, 주간 달력, 오늘의 퀘스트 | `/` | 고의찬 |
 | 🐻 핏이 11단계(쉰 날짜 1·2·4…512일마다 그림·문구가 바뀜) | `/` | 장선민 |
 | 🔔 핏이 알림(정한 시각에 웹 푸시, 홈 화면 아이콘에 쉰 날짜 숫자) | `/account`의 알림 칸 | 장선민 |
@@ -97,6 +98,7 @@ node --test tests/js/*.mjs
 | 맞춤 코치(추세·주간 계획) | `logic/adaptive.py` · `weekly_plan()`, `report()` | 강군호 |
 | 카메라 능력 평가 | `logic/assessment.py` · `summarize()`, `effective_level()` | 강군호 |
 | 카메라 기록 비교·운동량 상한 | `logic/camera_coach.py` · `comparison()`, `dose_cap()` | 강군호 |
+| 추천 범위 미리보기·운동량 비교 | `logic/recommend_preview.py` · `preview_groups()`, `logic/progress_preview.py` · `progress_preview()` | 강군호 |
 | 개인 맞춤 루틴·선호도 | `logic/personalize.py` · `personalized_routine()`, `logic/preferences.py` · `rank_score()` | 강군호 |
 | 오늘의 동기 문구 | `logic/motivation.py` · `motivation()` | 강군호 |
 
@@ -150,7 +152,7 @@ tests/                 pytest, tests/js/ 는 node 테스트
 ## 🎬 시연 팁
 
 - 🐻 홈 주소 뒤에 `?bear=0`~`10`을 붙이면 핏이 11단계를, `?stage=g1`, `g2`, `g3`를 붙이면 화면 색 단계를 미리 볼 수 있습니다(기록은 바뀌지 않음).
-- 🔔 알림은 `/account`에서 켜고 **테스트 알림 보내기**로 바로 확인합니다. 정해진 시각 알림은 배포 서버에서만 옵니다(`pywebpush` 필요).
+- 🔔 알림은 `/account`에서 켜고 **테스트 알림 보내기**로 바로 확인합니다(`uv run app.py`에서도 됨). 정해진 시각 알림은 GitHub Actions가 배포 서버를 부를 때만 옵니다.
 - 📅 기록 달력에서 날짜를 누르면 그날 한 운동·세트·시간이 아래에 나옵니다.
 - 🛡 어제 운동을 못 했으면 홈에 뜨는 보호권 카드로 연속 기록을 지킬 수 있습니다(코인 50, 한 주에 한 번).
 - 🎬 시범 영상은 장선민이 만든 3D 마네킹 영상 26개가 저장소에 들어 있습니다. 관리자 화면(`/admin/videos`)에서 운동별 mp4로 바꿀 수 있습니다.

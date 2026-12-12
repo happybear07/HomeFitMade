@@ -1,6 +1,6 @@
 """저장된 프로필의 실제 추천 결과를 읽기 전용으로 비교한다."""
 from .adjust import MIN_MULT, MAX_MULT, UP, DOWN
-from .recommend import _dose
+from .recommend import dose_for
 
 
 def progress_preview(user, exercises, routine=None, reasons=()):
@@ -13,7 +13,7 @@ def progress_preview(user, exercises, routine=None, reasons=()):
     rows = []
     for item in routine.items:
         ex = by_id[item.id]
-        baseline = _dose(ex, routine.level, 1.0)
+        baseline = dose_for(ex, routine.level, 1.0)
         rows.append(dict(name=ex.name, unit=item.unit, base=baseline.reps,
                          actual=item.reps, sets=item.sets, rest=item.rest_sec,
                          delta=item.reps - baseline.reps))
