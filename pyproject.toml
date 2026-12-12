@@ -8,6 +8,7 @@ dependencies = [
     "cryptography>=42",
     "pymongo>=4.6",
     "tzdata>=2024.1",
+    "pywebpush>=2.0",   # 핏이 알림(웹 푸시) 보내기. 없으면 uv run app.py에서 알림 테스트가 500 오류
     "gunicorn>=22 ; sys_platform != 'win32'",
 ]
 

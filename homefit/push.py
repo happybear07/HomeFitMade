@@ -127,7 +127,11 @@ def message_for(records: list[dict], today: date, shields=()) -> dict | None:
 
 def _send(sub: dict, payload: dict, store: PushStore, subject: str) -> bool:
     """실제 전송. 만료된 구독(404/410)은 지운다. 성공하면 True."""
-    from pywebpush import WebPushException, webpush   # 서버에만 설치
+    try:
+        from pywebpush import WebPushException, webpush   # pyproject·requirements에 있음(안드로이드 앱에는 없음)
+    except ImportError:
+        current_app.logger.warning("pywebpush가 없어 알림을 보내지 못했어요.")
+        return False
     try:
         webpush({"endpoint": sub["endpoint"], "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}},
                 json.dumps(payload, ensure_ascii=False), vapid_private_key=store.private_key_path(),
@@ -138,6 +142,9 @@ def _send(sub: dict, payload: dict, store: PushStore, subject: str) -> bool:
         if status in (404, 410):
             store.drop_endpoint(sub["endpoint"])
         current_app.logger.warning("push 실패 %s: %s", status, e)
+        return False
+    except Exception as e:   # 알림 서버 연결 실패·잘못된 구독 키 등: 한 사람 실패로 tick 전체가 멈추지 않게
+        current_app.logger.warning("push 보내기 오류: %s", e)
         return False
 
 

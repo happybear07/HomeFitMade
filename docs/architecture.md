@@ -1,7 +1,7 @@
 # 홈핏 메이트 아키텍처 · 구현 구조 (v1.9.0)
 
 - 고친 날: 2026-12-10 (처음 설계 v0.1: 2026-11-23)
-- 기준 코드: `gochan/v1.9.0` 브랜치 (팀 `main` PR #4까지 + 의찬의 스타일 점검·리팩터링)
+- 기준 코드: `gochan/v1.9.0` 브랜치 (팀 `main` PR #5까지 + 강군호 `feature/recommend-preview` + 의찬의 스타일 점검·리팩터링)
 - 기준 문서: 기능명세서 v0.1(`docs/홈핏메이트_기능명세서_v0.1.docx`), 운동 데이터(`data/exercises.json` 26개, `routines.json`, `SOURCES.md`, 검증 보고서 `research/data_verification.md`)
 - 읽는 사람: 팀원 3명. 기능 ID(A-1, C-3 등)는 기능명세서와 같다.
 - 버전별 변경은 [CHANGELOG.md](CHANGELOG.md)에 있다.
@@ -14,14 +14,14 @@
 |---|---|---|
 | 실행 | `uv run app.py` 한 줄. 의존성은 `pyproject.toml` 하나에 선언 | 교수님 조건 |
 | 구조 | **routes(화면 전환) → logic(순수 함수) / storage(저장)** 3층 | 핵심 로직 위치를 누구나 설명할 수 있게 |
-| 핵심 로직 | `homefit/logic/` 아래 18개 파일(+ 반올림 도우미 `util.py`). Flask·파일·오늘 날짜를 쓰지 않는 순수 함수 | 테스트가 쉽고, "추천은 어디 있어?"에 파일 하나로 답할 수 있음 |
+| 핵심 로직 | `homefit/logic/` 아래 20개 파일(+ 반올림 도우미 `util.py`). Flask·파일·오늘 날짜를 쓰지 않는 순수 함수 | 테스트가 쉽고, "추천은 어디 있어?"에 파일 하나로 답할 수 있음 |
 | 계정 | 여러 사람이 각자 계정으로 씀. 비밀번호는 scrypt 해시, 신체정보·기록은 Fernet 암호화 | 건강 정보라서 |
 | 저장 | 기본은 SQLite(`data/accounts.sqlite3`). `MONGODB_URI`가 있으면 MongoDB. 두 저장소는 같은 함수 이름을 가짐 | 로컬은 설치 없이, 배포는 서버 DB로 |
 | 운동 데이터 | `exercises.json`은 읽기 전용 | 정리한 운동 데이터를 앱이 망가뜨리지 않게 |
 | 진행 상태 | 운동 중 상태(몇 번째 운동, 몇 세트)는 Flask `session`에 저장 | 새로고침에도 유지 |
 | 알림 | 핏이 알림은 웹 푸시(`homefit/push.py`). GitHub Actions가 15분마다 `/push/tick`을 불러 보낼 사람을 고름 | 서버에 따로 예약 작업을 두지 않아도 되게 |
 | 돌아가는 곳 | PC(`uv run app.py`), 배포 서버(PythonAnywhere·Render), 안드로이드 앱(Chaquopy) 모두 **같은 파이썬 코드** | 한 번 고치면 셋 다 반영 |
-| 검증 | 파이썬 테스트 284개, 자바스크립트 테스트 144개. `routines.json` 15개 정답 재현 포함 | 추천 알고리즘이 문서와 같은지 자동 확인 |
+| 검증 | 파이썬 테스트 291개, 자바스크립트 테스트 144개. `routines.json` 15개 정답 재현 포함 | 추천 알고리즘이 문서와 같은지 자동 확인 |
 
 ---
 
@@ -62,7 +62,7 @@
 
 ```
 HomeFitMade/
-├─ pyproject.toml           의존성 (flask, cryptography, pymongo, tzdata / 개발용 pytest, mongomock)
+├─ pyproject.toml           의존성 (flask, cryptography, pymongo, tzdata, pywebpush / 개발용 pytest, mongomock)
 ├─ app.py                   실행 진입점: uv run app.py (.env 읽기 → create_app)
 ├─ homefit/
 │  ├─ __init__.py           create_app(): 설정, 운동 데이터 검사, 보안, 블루프린트 등록
@@ -340,6 +340,8 @@ def next_multiplier(records, current: float) -> tuple[float, str | None]:
 | `adaptive.py` | 맞춤 코치: 체성분 추세, 주간 계획, 보고서 | `weekly_plan()`, `report()` | 강군호 |
 | `assessment.py` | 카메라 능력 평가 3종으로 시작 난이도 추천 | `summarize()`, `effective_level()` | 강군호 |
 | `camera_coach.py` | 카메라 기록 비교(고스트), 운동량 상한 | `comparison()`, `dose_cap()` | 강군호 |
+| `recommend_preview.py` | 정보 입력 화면의 추천 범위표: BMI 25 미만·이상 × 초급·중급·고급마다 기본 루틴·후보·대체·제외 | `preview_groups()` | 강군호 |
+| `progress_preview.py` | 점진적 과부하 안내: 배율 규칙(`adjust.py`의 상수)과 내 실제 운동량을 기본량과 비교 | `progress_preview()` | 강군호 |
 | `personalize.py`, `preferences.py` | 사용자 선택에 따른 루틴 조정, 선호도 순위 | `personalized_routine()`, `rank_score()` | 강군호 |
 | `motivation.py` | 주간 목표와 오늘의 문구 | `motivation()` | 강군호 |
 | `mascot.py` | 핏이 동물 고르기, 성장 단계 그림, 탭 아이콘 / 11단계 그림 경로 | `pick()`, `body_stage()`, `favicon()` / `level_image()`, `level_png()` | 고의찬 / 장선민 |
@@ -377,7 +379,7 @@ def message_for(records, today) -> dict | None: ...   # push.py: 오늘 운동�
 - 화면 색(흑백으로 바래는 g0~g3, 5-4)과 핏이 단계는 따로 계산한다. 둘 다 같은 `gap_days()` 값을 쓴다.
 - 알림 흐름: `/account`에서 알림 켜기 → 브라우저 구독을 `/push/subscribe`로 저장(`data/push.sqlite3`) → GitHub Actions가 15분마다 `/push/tick` → 받을 시각이 지났고 오늘 아직 안 보낸 구독(`PushStore.due()`) 중 오늘 운동하지 않은 사람에게 단계 문구를 보냄 → 하루에 한 번만.
 - 홈 화면 앱 아이콘의 빨간 숫자는 쉰 날짜다(`page.js`가 `data-badge`로, 알림을 받을 때는 `sw.js`가 맞춤).
-- 실제 전송에는 `pywebpush`가 필요하다(배포 서버의 `requirements.txt`에만 있음). 없으면 알림만 꺼지고 앱은 그대로 돈다. 테스트는 `PUSH_SENDER` 설정으로 가짜 전송 함수를 넣는다.
+- 실제 전송은 `pywebpush`가 한다(`pyproject.toml`과 `requirements.txt` 둘 다에 있어서 `uv run app.py`에서도 됨). 안드로이드 앱처럼 없으면 알림만 안 가고 앱은 그대로 돈다. 테스트는 `PUSH_SENDER` 설정으로 가짜 전송 함수를 넣는다.
 
 ---
 
@@ -403,7 +405,7 @@ def save_json(path: Path, data) -> None:
 | 블루프린트 | 주소 | 하는 일 |
 |---|---|---|
 | `account` | `/signup`, `/login`, `/logout`, `/account`, `/account/export`, `/account/delete`, `/privacy` | 회원가입·로그인, 내 데이터 내보내기, 탈퇴 |
-| `setup` | `/setup` | 키·몸무게·난이도·핏이·주간 목표 입력 (S1) |
+| `setup` | `/setup` | 키·몸무게·난이도·핏이·주간 목표 입력 (S1), 추천 운동 범위표·점진적 과부하 안내(펼쳐 보기, 저장 안 함) |
 | `home` | `/` | 공백 단계, 연속 일수, 주간 달력, 오늘 루틴 미리보기, 퀘스트, 보호권 카드 (S2) |
 | `routine` | `/routine`, `/exercises`, `/exercises/<id>`, `/exercises/preference` | 오늘 루틴(S3), 운동 도감, 선호도 |
 | `workout` | `/workout/start`, `/workout`, `/workout/set-done`, `/workout/skip`, `/workout/stop`, `/rest`, `/complete`, `/complete/feedback`, `/complete/item-feedback` | 운동·휴식(S4), 완료(S5), 체감 |
@@ -497,7 +499,7 @@ file.save(VIDEO_DIR / f"{exercise_id}.mp4")             # 파일 이름은 사�
 | session에 운동 상태 없이 `/workout` 접근 | `/routine`으로 이동 | routes/workout |
 | 코인 부족, 보스를 아직 안 쓰러뜨림, 보호권 조건 안 맞음 | 이유를 알려 주고 아무것도 바꾸지 않음 | logic/game |
 | 알림 보내기 실패, 만료된 구독(404·410) | 만료된 구독은 지우고, 다른 실패는 다음 tick에 다시 시도 | push.py |
-| `pywebpush` 없음(로컬 PC) | 알림 전송만 안 되고 나머지는 그대로 | push.py |
+| `pywebpush` 없음(안드로이드 앱) | 알림 전송만 안 되고(실패로 셈) 나머지는 그대로 | push.py |
 | 서버에 연결 안 됨(휴대폰) | 서비스 워커가 "인터넷에 연결되어 있지 않아요" 화면 | static/js/sw.js |
 | 없는 주소 | 404 "페이지를 찾을 수 없어요" | create_app |
 | 알 수 없는 오류 | 500 "문제가 생겼어요" 화면, 서버 로그 | create_app |
@@ -506,7 +508,7 @@ file.save(VIDEO_DIR / f"{exercise_id}.mp4")             # 파일 이름은 사�
 
 ## 11. 테스트
 
-실행: `uv run pytest` (파이썬 284개), `node --test tests/js/*.mjs` (자바스크립트 144개)
+실행: `uv run pytest` (파이썬 291개), `node --test tests/js/*.mjs` (자바스크립트 144개)
 
 | 파일 | 확인할 것 |
 |---|---|
@@ -517,7 +519,8 @@ file.save(VIDEO_DIR / f"{exercise_id}.mp4")             # 파일 이름은 사�
 | `test_records_day.py` | 기록 달력 날짜 고르기, 쉰 날·보호권 날 안내 (v1.8.1) |
 | `test_mobile.py` | 안드로이드 진입점이 앱 폴더에 데이터를 저장하는지 |
 | `test_bear_levels.py`, `test_push.py`, `test_app_icon.py` | 핏이 11단계 경계값, 알림 구독·시각·하루 한 번 발송, 앱 아이콘 배지 = 쉰 날짜 |
-| `test_v190_cleanup.py` | MongoDB에서도 로그인 1년 유지, 알림 숫자에 보호권 반영·한국 날짜 기준, 403·400 오류 화면, 부위 글자색 대비 (v1.9.0) |
+| `test_recommend_preview.py`, `test_progress_preview.py` | 추천 범위표가 실제 추천 엔진과 같은지, 운동량 비교 (강군호) |
+| `test_v190_cleanup.py` | MongoDB에서도 로그인 1년 유지, 알림 숫자에 보호권 반영·한국 날짜 기준, 알림 실패가 500이 되지 않음, pywebpush가 uv 의존성인지, 403·400 오류 화면, 부위 글자색 대비 (v1.9.0) |
 | `test_v2_web.py`, `test_team_ui.py` 등 | 계정·상점·코치·카메라·보스 화면 흐름 |
 | `tests/js/*.mjs` | 자세 카운터, 고스트 비교, 라이브 레이드, 3D 동작 그림 |
 
@@ -541,7 +544,7 @@ def test_matches_reference(fx, exercises):
 [project]
 name = "homefit-mate"
 requires-python = ">=3.11"
-dependencies = ["flask>=3.0", "cryptography>=42", "pymongo>=4.6", "tzdata>=2024.1",
+dependencies = ["flask>=3.0", "cryptography>=42", "pymongo>=4.6", "tzdata>=2024.1", "pywebpush>=2.0",
                 "gunicorn>=22 ; sys_platform != 'win32'"]
 
 [dependency-groups]

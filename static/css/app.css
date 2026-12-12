@@ -96,7 +96,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; lett
 .bmi-bar .scale span { border-radius: 4px; background: var(--muted-bg); }
 .bmi-bar .scale span.on { background: var(--accent-text); }
 .bmi-bar .marker { position: absolute; top: 0; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--accent-text); box-shadow: 0 2px 6px rgba(17, 17, 17, .2); transform: translateY(5px); }
-.bmi-bar .labels { display: grid; grid-template-columns: 18.5fr 4.5fr 2fr 5fr 5fr; gap: 3px; margin-top: 8px; font-size: 11px; color: var(--text-sub); }
+.bmi-bar .labels { display: grid; grid-template-columns: 18.5fr 4.5fr 2fr 5fr 5fr; gap: 3px; margin-top: 8px; font-size: 12px; color: var(--text-sub); }
 .bmi-bar .labels span { text-align: right; }
 .small { font-size: 12px; line-height: 1.5; color: var(--text-sub); margin: 0; }
 .health { display: flex; gap: 8px; }

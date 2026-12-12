@@ -48,6 +48,11 @@
       {% if errors.level %}<span class="field-error">{{ errors.level }}</span>{% endif %}
     </fieldset>
 
+    <div class="rp-actions">
+      {% include "_recommend_preview.html" %}
+      {% include "_progress_preview.html" %}
+    </div>
+
     <fieldset>
       <legend>나의 핏이</legend>
       <div class="mascot-pick">
@@ -100,4 +105,6 @@
 </form>
 {% endblock %}
 {% block scripts %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recommend-preview.css') }}">
+<script src="{{ url_for('static', filename='js/recommend-preview.js') }}" defer></script>
 {% endblock %}
