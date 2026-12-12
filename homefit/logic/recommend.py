@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from ..models import LEVEL_RANK, PARTS, Exercise, Routine, RoutineItem
-from .body import OBESE_BMI
+from .body import OBESE_BMI, bmi_category
 from .util import round_half_up
 
 # ② 사용자 난이도별 부위 개수
@@ -107,3 +107,21 @@ def performed_minutes(items: list[dict]) -> float:
     """실제로 끝낸 세트만으로 다시 계산한 시간. items: [{"unit","reps","rest_sec","sets_done"}]"""
     total = sum(it["sets_done"] * (work_seconds(it["unit"], it["reps"]) + it["rest_sec"]) for it in items)
     return round(total / 60, 1)
+
+
+def explain(level: str, bmi: float, multiplier: float = 1.0) -> list[str]:
+    """이 루틴이 왜 이렇게 나왔는지, 위 규칙(①~⑥)을 사람이 읽는 문장으로 돌려준다(화면·비교 시연용)."""
+    reps, secs, sets, rest = DOSE[level]
+    counts = PART_COUNT[level]
+    lines = [
+        f"BMI {bmi:.1f}({bmi_category(bmi)}) · 운동 경험 {level}",
+        f"{level} 기준: 상체 {counts['상체']}개 · 하체 {counts['하체']}개 · 코어 {counts['코어']}개, "
+        f"{reps}회(버티기 {secs}초) × {sets}세트, 세트 사이 휴식 {rest}초",
+        "고르는 순서: 내 난이도와 같은 운동 → 더 어려운 운동 → 운동 강도(MET)가 높은 운동",
+    ]
+    if bmi >= OBESE_BMI:
+        lines.append(f"BMI {OBESE_BMI:g} 이상: 점프처럼 관절 부담이 큰 운동은 같은 부위의 부담 적은 운동으로 바꿔요")
+    if abs(multiplier - 1.0) > 1e-6:
+        pct = round((multiplier - 1) * 100)
+        lines.append(f"지난 운동 기록에 맞춰 횟수를 {'+' if pct > 0 else ''}{pct}% 조절 중(꾸준히 성공하면 늘고, 자주 멈추면 줄어요)")
+    return lines

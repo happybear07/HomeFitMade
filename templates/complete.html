@@ -2,9 +2,18 @@
 {% block title %}운동 완료 · 홈핏 메이트{% endblock %}
 {% block body %}
 <header class="done-head">
+  {% if revived %}
+  <div class="done-revive" style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; max-width: 340px; margin: 0 auto">
+    <figure style="margin: 0; text-align: center"><img src="{{ url_for('static', filename=mascot_level(revived)) }}" alt="운동 전 {{ revived }}단계 {{ mascot_name }}" style="width: 100%; border-radius: 18px; filter: saturate(.8)"><figcaption class="small">운동 전 · {{ revived }}단계</figcaption></figure>
+    <span style="font-size: 28px; font-weight: 800" aria-hidden="true">→</span>
+    <figure style="margin: 0; text-align: center"><img src="{{ url_for('static', filename=mascot_level(0)) }}" alt="다시 반짝이는 {{ mascot_name }}" style="width: 100%; border-radius: 18px"><figcaption class="small">지금 · 0단계</figcaption></figure>
+  </div>
+  <p style="text-align: center; font-weight: 800; font-size: 18px; margin: 10px 20px 0">핏이가 다시 웃었어요! <span class="small" style="font-weight: 600">({{ revived_title }} → 핏이가 신났어요)</span></p>
+  {% else %}
   <div class="done-bear">
     <img src="{{ url_for('static', filename=mascot_img('cheer')) }}" alt="주먹을 들어 응원하는 {{ mascot_name }}">
   </div>
+  {% endif %}
 </header>
 
 <section class="card summary">
