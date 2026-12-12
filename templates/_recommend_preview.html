@@ -1,0 +1,39 @@
+<details class="rp-panel" id="recommend-preview"
+         data-bmi-cutoff="{{ preview_bmi_cutoff }}"
+         data-height-min="{{ preview_height_range[0] }}" data-height-max="{{ preview_height_range[1] }}"
+         data-weight-min="{{ preview_weight_range[0] }}" data-weight-max="{{ preview_weight_range[1] }}"
+         data-level="{{ form.level }}">
+  <summary class="rp-toggle">추천운동종목 보기 <span aria-hidden="true">▾</span></summary>
+  <section class="rp-content" aria-label="운동 추천 범위 비교">
+    <h2>운동 추천 범위</h2>
+    <p class="small" id="rp-status" role="status" aria-live="polite">키·몸무게·운동 경험에 따른 기본 추천 기준표입니다.</p>
+    <p class="small">전체 {{ preview_groups[0].rows | length }}종 · 선택한 난이도 열 강조 · 전신 기본 루틴 기준</p>
+    <p class="small">기본 루틴: 바로 선택되는 운동 / 후보: 추천 가능한 운동 / 대체: 관절 부담이 높은 운동 대신 사용할 종목 / 제외: 난이도 조건 미충족</p>
+    {% for group in preview_groups %}
+    <div class="rp-group" data-group="{{ group.key }}"{% if not loop.first %} hidden{% endif %}>
+      <p class="small rp-counts">기본 루틴 종목 수: {% for lv in levels %}<span data-level="{{ lv }}">{{ lv }} {{ group.counts[loop.index0] }}종</span>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      <div class="rp-scroll" tabindex="0" role="region" aria-label="전체 운동 추천표, 가로 스크롤 가능">
+        <table class="rp-table">
+          <caption class="small">{{ 'BMI 25 미만' if group.key == 'normal' else 'BMI 25 이상' }} 추천 범위</caption>
+          <thead><tr><th scope="col">운동 종목</th>{% for lv in levels %}<th scope="col" data-level="{{ lv }}">{{ lv }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in group.rows %}
+            <tr data-exercise="{{ row.id }}">
+              <th scope="row">{{ row.name }}<small>{{ row.part }} · {{ row.level }}<br>관절 부담 {{ row.joint_load }}</small></th>
+              {% for cell in row.cells %}
+                <td data-level="{{ levels[loop.index0] }}" class="rp-{{ cell.state }}">
+                  {% if cell.state == 'replace' %}<strong>대체</strong><small>→ {{ cell.label }}</small>
+                  {% else %}<strong>{{ cell.label }}</strong>{% if cell.dose %}<small>{{ cell.dose }}</small>{% endif %}{% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
+    <p class="small">BMI 25 이상이면 관절 부담 '높음' 운동을 대체합니다. BMI는 참고용이며 운동 안전을 보장하지 않아요. 실제 루틴은 운동 능력 평가, 운동 기록, 선호도, 컨디션에 따라 달라질 수 있어요.</p>
+    <noscript><p class="small">입력값에 따른 실시간 비교를 사용하려면 JavaScript를 켜 주세요.</p></noscript>
+  </section>
+</details>

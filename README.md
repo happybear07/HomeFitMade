@@ -6,9 +6,29 @@
 마스코트 **핏이**가 운동을 쉰 날이 길어질수록 11단계로 바뀌고 알림으로 찾아오며, 퀘스트·코인·보스 레이드·실시간 대결로 꾸준히 운동하게 돕습니다.
 PC 브라우저, 휴대폰 웹(배포), 안드로이드 앱(APK)에서 같은 파이썬 코드가 돕니다.
 
-> 이 문서는 팀 `main`(PR #4까지)에 의찬의 v1.9.0을 얹은 `gochan/v1.9.0` 기준입니다. 버전별 변경은 [docs/CHANGELOG.md](docs/CHANGELOG.md)에 있습니다.
+> 이 문서는 팀 `main`(PR #5까지)과 강군호의 `feature/recommend-preview`를 합친 `gochan/v1.9.0` 기준입니다. 버전별 변경은 [docs/CHANGELOG.md](docs/CHANGELOG.md)에 있습니다.
 
-## 🚀 실행
+## 🌐 웹앱 주소 (호스팅)
+
+**https://nimini.pythonanywhere.com** — 휴대폰·PC 브라우저에서 바로 쓸 수 있습니다(회원가입 후 사용).
+
+어떻게 호스팅되어 있나:
+
+| 항목 | 내용 |
+|---|---|
+| 서버 | [PythonAnywhere](https://www.pythonanywhere.com) 무료 계정 `nimini`의 웹앱 (Python 3, WSGI) |
+| 코드 | 서버의 `~/HomeFitMade` 에 이 저장소 **main 브랜치**를 `git clone`, 업데이트는 `git pull origin main` 후 Web 탭의 **Reload** |
+| 진입점 | `pythonanywhere_wsgi.py` (서버의 WSGI 설정 파일에 그대로 복사, `USERNAME`만 `nimini`로) |
+| 패키지 | 가상환경 `~/.venvs/homefit` 에 `pip install -r requirements.txt` |
+| 정적 파일 | Web 탭 Static files: `/static/` → `/home/nimini/HomeFitMade/static` |
+| 데이터 저장 | 서버 디스크의 `data/` 폴더(SQLite 계정 DB, 암호화된 프로필·운동 기록). 다시 시작해도 유지되며 Git에는 올라가지 않음 |
+| 보안 | HTTPS 강제, 로그인 쿠키는 HTTPS 전용, 비밀번호는 해시, 개인 기록은 Fernet 암호화 |
+| 알림 | 웹 푸시(VAPID 키는 서버 `data/`에 자동 생성). GitHub Actions(`.github/workflows/push.yml`)가 15분마다 `/push/tick`을 불러 정한 시각에 알림을 보냄 |
+| 홈 화면 앱 | `manifest.webmanifest`와 서비스 워커(`/sw.js`)로 휴대폰 홈 화면에 앱처럼 설치 가능(아이폰은 Safari → 공유 → 홈 화면에 추가) |
+
+설치 순서는 [`docs/DEPLOY.md`](docs/DEPLOY.md)에 있습니다. 로컬에서 실행하려면 아래 "실행"을 따르면 됩니다.
+
+## 🚀 실행 (로컬)
 
 [uv](https://docs.astral.sh/uv/)만 있으면 됩니다. 처음 실행할 때 uv가 가상환경과 라이브러리(Flask, cryptography 등)를 알아서 설치합니다.
 
